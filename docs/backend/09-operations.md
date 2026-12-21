@@ -92,3 +92,14 @@ These are implementation references, not promises that free-tier limits will rem
 - GitHub verified email endpoint: https://docs.github.com/en/rest/users/emails
 - Resend pricing and API: https://resend.com/pricing and https://resend.com/features/email-api
 - Judge0 async execution API: https://ce.judge0.com/
+
+## Run the release checks
+
+1. Run the existing backend checks against the standalone Docker app with isolated PostgreSQL. CI checks migration consistency, runs the PostgreSQL and HTTP suites, builds the production image, and scans the tracked release source. Use fresh fixtures for each environment.
+2. Configure GitHub environments named `staging` and `production` with their own direct `DATABASE_URL_UNPOOLED` credential and required reviewers. Run `Apply ClubIQ backend migrations` against the reviewed release revision. The workflow applies changes to the selected database. Promote the corresponding Vercel build when the migration and hosted smoke checks pass.
+3. In Vercel, enable `API_REQUEST_LOGGING` and monitor redacted `api_request` and `job_drain` events. Use the request group, status, duration, and request ID to track warm and cold API latency. Watch PostgreSQL pool usage, oldest due outbox job, terminal jobs, mail quota, evaluation failures, and private storage usage in the provider dashboards. Route alarms to the project maintainers.
+4. Set `PUBLIC_ROADMAP_CDN_CACHE=true` in staging and compare repeated public list/detail requests using `x-vercel-cache`. Publish another revision, confirm both projections update, then unpublish and check that detail returns 404. Track archive and metadata changes also trigger purges. Cached responses expire in 30 seconds if a purge fails. Cohort registration endpoints evaluate the current database clock. [Vercel CDN cache](https://vercel.com/docs/caching/cdn-cache)
+5. Configure an authenticated POST path schedule for the job drain once the plan and cadence are confirmed. The drain reconciles pending evaluations and removes bounded batches of expired sessions, sign-in links, rate windows and idempotency entries. Test the schedule from the staging environment and verify normal practice-run latency with the configured evaluator. [Vercel Schedules configuration](https://vercel.com/docs/schedules/configuration)
+6. Verify a real login and mail message, signed Blob callback, authorized file download, and provider-side evaluation limits. Enable uploads and code evaluation only after those checks pass. Keep a prior schema-compatible application deployment available for rollback.
+
+The local restore drill applied all nine migrations to a disposable PostgreSQL database, backed it up with `pg_dump`, and restored it into a second disposable database using `pg_restore`. It verified the migration ledger, seeded tracks and a fixture identity in 3.6 seconds. Repeat the drill with the chosen hosted backup mechanism and authorized private Blob backups before launch.

@@ -28,10 +28,20 @@ jobs:
         with:
           node-version-file: package.json
           cache: npm
+      - name: Scan tracked release source
+        run: |
+          scan_dir="$RUNNER_TEMP/clubiq-source"
+          mkdir -p "$scan_dir"
+          git archive HEAD | tar -xf - -C "$scan_dir"
+          docker run --rm --network none --volume "$scan_dir:/release:ro" \
+            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            dir --redact=100 --no-banner /release
       - run: npm ci --no-audit
+      - run: npm audit --omit=dev
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run db:check
+      - run: npm run db:generate && git diff --exit-code -- drizzle
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui

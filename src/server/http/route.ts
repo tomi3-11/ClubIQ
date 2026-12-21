@@ -12,6 +12,7 @@ export function apiRoute<Params = { params: Promise<Record<string, never>> }>(
 ) {
   return async (request: Request, params: Params): Promise<Response> => {
     const requestId = randomUUID();
+    const started = performance.now();
     let response: Response;
 
     try {
@@ -37,12 +38,26 @@ export function apiRoute<Params = { params: Promise<Record<string, never>> }>(
     const headers = new Headers(response.headers);
     headers.set("X-Request-Id", requestId);
     if (!headers.has("Cache-Control")) headers.set("Cache-Control", "private, no-store");
+    if (!headers.has("Referrer-Policy")) headers.set("Referrer-Policy", "no-referrer");
+    headers.set("X-Content-Type-Options", "nosniff");
+    if (headers.get("Content-Type")?.startsWith("application/json")) {
+      headers.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+    }
+    if (process.env.API_REQUEST_LOGGING === "true") {
+      const parts = new URL(request.url).pathname.split("/");
+      const group = parts[2] === "auth" ? "auth" : ["admin", "internal", "public"].includes(parts[3])
+        ? `${parts[3]}/${parts[4]}` : parts[3];
+      console.info(JSON.stringify({
+        event: "api_request", requestId, group, method: request.method, status: response.status,
+        durationMs: Math.round(performance.now() - started),
+      }));
+    }
 
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   };
 }
 
-export function ok<T>(data: T, status: 200 | 201 | 202 = 200, meta?: ApiSuccess<T>["meta"]) {
+export function ok<T>(data: T, status: 200 | 201 | 202 = 200, meta?: ApiSuccess<T>["meta"], headers?: HeadersInit) {
   const body: ApiSuccess<T> = { data, meta };
-  return Response.json(body, { status });
+  return Response.json(body, { status, headers });
 }

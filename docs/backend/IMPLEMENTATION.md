@@ -9,10 +9,10 @@ This is the handoff document for coding agents and maintainers. Record actual im
 | 03 Admissions | Implemented and verified locally | `neil/overhaul/base` | `0003_admissions` | 15 unit, 20 PostgreSQL integration, 8 HTTP, standalone Docker build | Live Resend delivery and approved privacy notice pending |
 | 04 Roadmaps/sessions | Implemented and verified locally | `neil/overhaul/base` | `0004_curriculum` | 15 unit, 24 PostgreSQL integration, 9 HTTP, standalone Docker build | CDN tuning pending staging |
 | 05 Reports/files | Implemented and verified locally | `neil/overhaul/base` | `0005_reporting` | 15 unit, 29 PostgreSQL integration, 10 HTTP, standalone Docker build | Private Blob and approved scanner still need staging verification |
-| 06 Assignments | Implemented and verified locally | `neil/overhaul/base` | `0006_assignments` | 15 unit, 34 PostgreSQL integration, 11 HTTP, standalone Docker build | CODE publication and final grading depend on Phase 07 |
+| 06 Assignments | Implemented and verified locally | `neil/overhaul/base` | `0006_assignments` | 15 unit, 34 PostgreSQL integration, 11 HTTP, standalone Docker build | CODE uses the gated Phase 07 evaluator |
 | 07 Evaluation | Implemented and verified with mocked provider | `neil/overhaul/base` | `0007_evaluation` | 15 unit, 39 PostgreSQL integration, 12 HTTP, standalone Docker build | Managed evaluator, real isolation tests, and runtime calibration pending |
 | 08 Partners/contracts | Implemented and verified locally | `neil/overhaul/base` | `0008_partnerships` | 15 unit, 42 PostgreSQL integration, 13 HTTP, standalone Docker build | Live private PDF uploads depend on the approved scanner and staging Blob |
-| 09 Release | Not started | — | — | — | |
+| 09 Release | Local release checks passed | `neil/overhaul/base` | — | 17 unit, 43 PostgreSQL integration, 13 HTTP, standalone Docker build, runtime configuration smoke, restore drill, secret scan | Hosted staging, provider checks and launch sign-off pending |
 
 ## Latest handoff
 
@@ -47,6 +47,10 @@ This is the handoff document for coding agents and maintainers. Record actual im
 - The Judge0-compatible adapter is gated on environment configuration and verified isolation. CI uses a mocked transport. The approved provider, credentials, language IDs, actual limits and scheduler cadence still need staging validation.
 
 - Phase 08. `0008_partnerships` adds the leader-only partner and contract registry with paginated search, Nairobi expiry flags, version checks and archive. Documents are immutable scanned PDF versions bound to a single contract. Recent email-link proof is required to reclassify or archive contracts. Reads, changes and downloads record redacted audit events.
+
+- Phase 09. The CI workflow checks migration drift and scans tracked source. The manual migration workflow targets a reviewed GitHub environment and uses its direct database credential. Operational cleanup removes expired session, verification, idempotency and rate-limit records in bounded batches.
+- Public roadmap caching is opt-in on Vercel, with tag purges after mutations and a 30-second expiry fallback. Request and drain logs can be enabled without capturing bodies, cookies or query parameters. Verify these settings, provider quotas, and backup recovery on the chosen staging project.
+- The local release checks passed lint, type checking, migration consistency, 17 unit tests, 43 PostgreSQL integration tests, and 13 standalone HTTP tests. The runtime configuration smoke check confirmed that liveness stays available and missing configuration produces a redacted 503 for protected routes. Gitleaks found no credentials in tracked release source and npm reported zero known vulnerabilities. A disposable local PostgreSQL dump restored all nine migrations, the seeded tracks and a fixture identity in 3.6 seconds.
 
 ## Decision log
 
