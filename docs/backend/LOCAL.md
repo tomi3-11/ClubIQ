@@ -53,6 +53,12 @@ For a host development server, start just the `db` Compose service, use [the env
 - Invitations put the one-use token in the `/invite/accept` URL fragment. The paused frontend will pass it in the body of `POST /api/v1/member-invites/accept` once the recipient has signed in. For local testing send that POST with the token from the delivered message, a verified session cookie, and the canonical `Origin`.
 - Mail usage counts reserved send attempts in UTC. Invitation delivery uses the same logical Resend idempotency key for retries. Review failed records with `RECONCILE_REQUIRED` against provider activity before retrying manually. Rotate the secret with pending deliveries accounted for because encrypted invite tokens use a key derived from it.
 
+## Private uploads and exports
+
+Uploads stay disabled until `FILE_UPLOADS_ENABLED=true`, `BLOB_READ_WRITE_TOKEN`, and the approved scan service are configured. Use a private Blob store dedicated to the environment. The signed callback uses the canonical `APP_URL` and needs to be reachable by Vercel. The production scanner adapter posts the bounded bytes to `FILE_SCAN_URL` with `FILE_SCAN_TOKEN` and accepts HTTP 200 JSON with a `verdict` of `clean` or `infected`. Only an approved isolated endpoint should receive the selected files. The job drain must run for scanning and orphan cleanup.
+
+PDF rendering uses the bundled Noto Sans font. The HTTP checks verify that the standalone image includes it and can render a report. [Vercel private Blob documentation](https://vercel.com/docs/vercel-blob/private-storage)
+
 ## Staging on Vercel
 
 - Use the repository root as the project's Root Directory and the Next.js preset. Set `APP_URL` to the canonical HTTPS staging origin.

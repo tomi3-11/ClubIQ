@@ -8,6 +8,10 @@ export default function nextConfig(phase: string): NextConfig {
 
   return {
     output: "standalone",
+    serverExternalPackages: ["pdfkit"],
+    outputFileTracingIncludes: {
+      "/api/v1/admin/reports/**": ["./node_modules/@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff"],
+    },
     poweredByHeader: false,
     devIndicators: false,
     allowedDevOrigins: development ? ["localhost", "127.0.0.1"] : undefined,

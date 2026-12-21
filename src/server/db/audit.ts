@@ -8,3 +8,7 @@ export async function recordAuditEvent(transaction: Transaction, event: AuditEve
   // Callers must allowlist metadata for each action, including values, before writing.
   await transaction.insert(auditEvents).values(event);
 }
+
+export async function recordAuditEvents(transaction: Transaction, events: AuditEvent[]) {
+  if (events.length) await transaction.insert(auditEvents).values(events);
+}

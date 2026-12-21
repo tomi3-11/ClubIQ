@@ -213,26 +213,26 @@ All paths in this catalogue are full URLs relative to the application origin. **
 
 | Method | Path | Access |
 | --- | --- | --- |
-| POST | `/api/v1/files` | C-active/L as applicable |
-| POST | `/api/v1/files/upload` | authenticated SDK flow |
-| GET | `/api/v1/files/:id` | resource policy |
-| GET | `/api/v1/files/:id/download` | resource policy; contract PDFs require L |
-| DELETE | `/api/v1/files/:id` | owning permitted draft actor/L |
-| GET | `/api/v1/reports` | M/L |
-| GET | `/api/v1/reports/:id` | M/L |
-| POST | `/api/v1/admin/reports` | L |
-| PATCH | `/api/v1/admin/reports/:id` | L |
-| GET | `/api/v1/admin/reports/:id/revisions` | L |
-| GET/PATCH | `/api/v1/admin/report-revisions/:id` | L |
-| POST | `/api/v1/admin/reports/:id/draft` | L |
-| POST | `/api/v1/admin/report-revisions/:id/publish` | L |
-| POST | `/api/v1/admin/reports/:id/unpublish` | L |
-| POST | `/api/v1/admin/reports/:id/archive` | L |
-| GET | `/api/v1/admin/reports/:id/export` | L |
-| GET | `/api/v1/admin/reports/export` | L |
-| GET | `/api/v1/admin/sessions/:id/attendance` | L |
-| PUT | `/api/v1/admin/sessions/:id/attendance` | L |
-| GET | `/api/v1/me/attendance` | M |
+| POST | `/api/v1/files` | C-active/L as applicable · **Live** |
+| POST | `/api/v1/files/upload` | authenticated SDK flow · **Live** |
+| GET | `/api/v1/files/:id` | resource policy · **Live** |
+| GET | `/api/v1/files/:id/download` | resource policy; contract PDFs require L · **Live** |
+| DELETE | `/api/v1/files/:id` | owning permitted draft actor/L · **Live** |
+| GET | `/api/v1/reports` | M/L · **Live** |
+| GET | `/api/v1/reports/:id` | M/L · **Live** |
+| POST | `/api/v1/admin/reports` | L · **Live** |
+| PATCH | `/api/v1/admin/reports/:id` | L · **Live** |
+| GET | `/api/v1/admin/reports/:id/revisions` | L · **Live** |
+| GET/PATCH | `/api/v1/admin/report-revisions/:id` | L · **Live** |
+| POST | `/api/v1/admin/reports/:id/draft` | L · **Live** |
+| POST | `/api/v1/admin/report-revisions/:id/publish` | L · **Live** |
+| POST | `/api/v1/admin/reports/:id/unpublish` | L · **Live** |
+| POST | `/api/v1/admin/reports/:id/archive` | L · **Live** |
+| GET | `/api/v1/admin/reports/:id/export` | L · **Live** |
+| GET | `/api/v1/admin/reports/export` | L · **Live** |
+| GET | `/api/v1/admin/sessions/:id/attendance` | L · **Live** |
+| PUT | `/api/v1/admin/sessions/:id/attendance` | L · **Live** |
+| GET | `/api/v1/me/attendance` | M · **Live** |
 
 ### 06 · Assignments and submissions
 

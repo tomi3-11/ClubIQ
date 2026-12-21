@@ -7,6 +7,7 @@ export * from "./identity";
 export * from "./members";
 export * from "./admissions";
 export * from "./curriculum";
+export * from "./reporting";
 
 type JsonScalar = string | number | boolean | null;
 export type AuditMetadata = Record<string, JsonScalar>;
