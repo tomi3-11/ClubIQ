@@ -279,13 +279,13 @@ Evaluation jobs use the shared scheduler route from Phase 01.
 
 | Method | Path | Access |
 | --- | --- | --- |
-| GET/POST | `/api/v1/admin/partners` | L |
-| GET/PATCH | `/api/v1/admin/partners/:id` | L |
-| POST | `/api/v1/admin/partners/:id/archive` | L |
-| GET/POST | `/api/v1/admin/partners/:id/contracts` | L |
-| GET/PATCH | `/api/v1/admin/contracts/:id` | L |
-| GET/POST | `/api/v1/admin/contracts/:id/documents` | L |
-| POST | `/api/v1/admin/contracts/:id/archive` | L |
+| GET/POST | `/api/v1/admin/partners` | L · **Live** |
+| GET/PATCH | `/api/v1/admin/partners/:id` | L · **Live** |
+| POST | `/api/v1/admin/partners/:id/archive` | L · **Live** |
+| GET/POST | `/api/v1/admin/partners/:id/contracts` | L · **Live** |
+| GET/PATCH | `/api/v1/admin/contracts/:id` | L · **Live** |
+| GET/POST | `/api/v1/admin/contracts/:id/documents` | L · **Live** |
+| POST | `/api/v1/admin/contracts/:id/archive` | L · **Live** |
 
 Contract downloads use the shared file download route from Phase 05 with the leader check.
 

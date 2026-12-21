@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { and, eq, exists, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/server/db";
-import { files, outboxJobs, reportRevisionFiles, submissionFiles } from "@/server/db/schema";
+import { contractDocuments, files, outboxJobs, reportRevisionFiles, submissionFiles } from "@/server/db/schema";
 import type { PrivateStorage, Scanner, StoredBlob } from "@/server/integrations/storage/private-blob";
 import { currentLease, type JobClaim } from "@/server/jobs/outbox";
 import { databaseNow } from "@/server/modules/admissions/cohorts";
@@ -69,6 +69,8 @@ export async function cleanupFile(db: Database, job: JobClaim, signal: AbortSign
     if (link) return;
     const [submissionLink] = await tx.select({ id: submissionFiles.submissionId }).from(submissionFiles).where(eq(submissionFiles.fileId, id));
     if (submissionLink) return;
+    const [contractLink] = await tx.select({ id: contractDocuments.id }).from(contractDocuments).where(eq(contractDocuments.fileId, id));
+    if (contractLink) return;
     if (record.state !== "DELETED") {
       await tx.update(files).set({ state: "DELETED", version: record.version + 1, updatedAt: databaseNow }).where(eq(files.id, id));
     }

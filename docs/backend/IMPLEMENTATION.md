@@ -11,7 +11,7 @@ This is the handoff document for coding agents and maintainers. Record actual im
 | 05 Reports/files | Implemented and verified locally | `neil/overhaul/base` | `0005_reporting` | 15 unit, 29 PostgreSQL integration, 10 HTTP, standalone Docker build | Private Blob and approved scanner still need staging verification |
 | 06 Assignments | Implemented and verified locally | `neil/overhaul/base` | `0006_assignments` | 15 unit, 34 PostgreSQL integration, 11 HTTP, standalone Docker build | CODE publication and final grading depend on Phase 07 |
 | 07 Evaluation | Implemented and verified with mocked provider | `neil/overhaul/base` | `0007_evaluation` | 15 unit, 39 PostgreSQL integration, 12 HTTP, standalone Docker build | Managed evaluator, real isolation tests, and runtime calibration pending |
-| 08 Partners/contracts | Not started | — | — | — | |
+| 08 Partners/contracts | Implemented and verified locally | `neil/overhaul/base` | `0008_partnerships` | 15 unit, 42 PostgreSQL integration, 13 HTTP, standalone Docker build | Live private PDF uploads depend on the approved scanner and staging Blob |
 | 09 Release | Not started | — | — | — | |
 
 ## Latest handoff
@@ -45,6 +45,8 @@ This is the handoff document for coding agents and maintainers. Record actual im
 - Phase 07a–07c. Revision test cases freeze with publication. Practice runs use samples or custom stdin, and finalized work queues the complete suite with an immutable source snapshot. Leased workers dispatch cases and poll the existing provider token. Owner refresh can advance a bounded batch for that evaluation.
 - Phase 07 scoring separates system errors from student verdicts. Late results and repeated finalization preserve attempt counts. Provider timeouts during dispatch fail without submitting duplicate work. A leader can explicitly retry a failed final evaluation. Hidden inputs, outputs and tokens stay out of product DTOs.
 - The Judge0-compatible adapter is gated on environment configuration and verified isolation. CI uses a mocked transport. The approved provider, credentials, language IDs, actual limits and scheduler cadence still need staging validation.
+
+- Phase 08. `0008_partnerships` adds the leader-only partner and contract registry with paginated search, Nairobi expiry flags, version checks and archive. Documents are immutable scanned PDF versions bound to a single contract. Recent email-link proof is required to reclassify or archive contracts. Reads, changes and downloads record redacted audit events.
 
 ## Decision log
 

@@ -6,9 +6,9 @@ import { apiRoute } from "@/server/http/route";
 import { privateStorage } from "@/server/integrations/storage/private-blob";
 import { visibleFile } from "@/server/modules/files/service";
 
-export const GET = apiRoute<RouteContext<"/api/v1/files/[id]/download">>(async (request, _, context) => {
+export const GET = apiRoute<RouteContext<"/api/v1/files/[id]/download">>(async (request, { requestId }, context) => {
   const { db, access } = privateRequest(request);
-  const file = await visibleFile(db, access, validate(z.uuid(), (await context.params).id));
+  const file = await visibleFile(db, access, validate(z.uuid(), (await context.params).id), requestId, true);
   if (file.state !== "READY") throw new ApiError("CONFLICT", "This file has not passed validation and scanning.");
   const blob = await privateStorage(process.env.BLOB_READ_WRITE_TOKEN).read(file.storageKey, request.signal);
   if (!blob || blob.size !== file.sizeBytes || blob.mimeType !== file.mimeType) {

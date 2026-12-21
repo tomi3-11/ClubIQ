@@ -57,6 +57,13 @@
       "when": 1797866665556,
       "tag": "0007_evaluation",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797866962397,
+      "tag": "0008_partnerships",
+      "breakpoints": true
     }
   ]
 }
