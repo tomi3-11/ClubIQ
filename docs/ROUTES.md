@@ -240,22 +240,22 @@ All paths in this catalogue are full URLs relative to the application origin. **
 
 | Method | Path | Access |
 | --- | --- | --- |
-| GET | `/api/v1/cohorts/:id/assignments` | C/L |
-| GET | `/api/v1/assignments/:id` | C/L |
-| POST | `/api/v1/admin/sessions/:id/assignments` | L |
-| PATCH | `/api/v1/admin/assignments/:id` | L |
-| GET | `/api/v1/admin/assignments/:id/revisions` | L |
-| GET/PATCH | `/api/v1/admin/assignment-revisions/:id` | L |
-| POST | `/api/v1/admin/assignments/:id/draft` | L |
-| POST | `/api/v1/admin/assignment-revisions/:id/publish` | L |
-| POST | `/api/v1/admin/assignments/:id/transition` | L |
-| POST | `/api/v1/assignments/:id/submissions` | C-active (own) |
-| GET | `/api/v1/assignments/:id/submissions` | C-own/L |
-| GET/PATCH | `/api/v1/submissions/:id` | C-own/L read; C-active-own write |
-| POST | `/api/v1/submissions/:id/finalize` | C-active-own |
-| POST | `/api/v1/admin/submissions/:id/review` | L |
-| GET | `/api/v1/me/progress` | M |
-| GET | `/api/v1/admin/cohorts/:id/progress` | L |
+| GET | `/api/v1/cohorts/:id/assignments` | C/L · **Live** |
+| GET | `/api/v1/assignments/:id` | C/L · **Live** |
+| POST | `/api/v1/admin/sessions/:id/assignments` | L · **Live** |
+| PATCH | `/api/v1/admin/assignments/:id` | L · **Live** |
+| GET | `/api/v1/admin/assignments/:id/revisions` | L · **Live** |
+| GET/PATCH | `/api/v1/admin/assignment-revisions/:id` | L · **Live** |
+| POST | `/api/v1/admin/assignments/:id/draft` | L · **Live** |
+| POST | `/api/v1/admin/assignment-revisions/:id/publish` | L · **Live** |
+| POST | `/api/v1/admin/assignments/:id/transition` | L · **Live** |
+| POST | `/api/v1/assignments/:id/submissions` | C-active (own) · **Live** |
+| GET | `/api/v1/assignments/:id/submissions` | C-own/L · **Live** |
+| GET/PATCH | `/api/v1/submissions/:id` | C-own/L read; C-active-own write · **Live** |
+| POST | `/api/v1/submissions/:id/finalize` | C-active-own · **Live** |
+| POST | `/api/v1/admin/submissions/:id/review` | L · **Live** |
+| GET | `/api/v1/me/progress` | M · **Live** |
+| GET | `/api/v1/admin/cohorts/:id/progress` | L · **Live** |
 
 ### 07 · Automated evaluation
 

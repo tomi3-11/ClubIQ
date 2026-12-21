@@ -43,6 +43,13 @@
       "when": 1797865183148,
       "tag": "0005_reporting",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797865879676,
+      "tag": "0006_assignments",
+      "breakpoints": true
     }
   ]
 }

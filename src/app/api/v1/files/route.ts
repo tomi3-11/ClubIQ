@@ -7,7 +7,7 @@ import { allocateFile } from "@/server/modules/files/service";
 
 export const POST = apiRoute(async (request, { requestId }) => {
   const { db, access } = privateRequest(request);
-  await access.policy().requireLeader();
+  await access.policy().requireMember();
   uploadConfiguration();
   return ok(await allocateFile(db, access, await readJson(request, allocateInput, 4096), requestId), 201);
 });

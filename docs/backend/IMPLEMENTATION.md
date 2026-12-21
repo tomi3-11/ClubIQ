@@ -9,7 +9,7 @@ This is the handoff document for coding agents and maintainers. Record actual im
 | 03 Admissions | Implemented and verified locally | `neil/overhaul/base` | `0003_admissions` | 15 unit, 20 PostgreSQL integration, 8 HTTP, standalone Docker build | Live Resend delivery and approved privacy notice pending |
 | 04 Roadmaps/sessions | Implemented and verified locally | `neil/overhaul/base` | `0004_curriculum` | 15 unit, 24 PostgreSQL integration, 9 HTTP, standalone Docker build | CDN tuning pending staging |
 | 05 Reports/files | Implemented and verified locally | `neil/overhaul/base` | `0005_reporting` | 15 unit, 29 PostgreSQL integration, 10 HTTP, standalone Docker build | Private Blob and approved scanner still need staging verification |
-| 06 Assignments | Not started | — | — | — | |
+| 06 Assignments | Implemented and verified locally | `neil/overhaul/base` | `0006_assignments` | 15 unit, 34 PostgreSQL integration, 11 HTTP, standalone Docker build | CODE publication and final grading depend on Phase 07 |
 | 07 Evaluation | Not started | — | — | — | |
 | 08 Partners/contracts | Not started | — | — | — | |
 | 09 Release | Not started | — | — | — | |
@@ -38,6 +38,9 @@ This is the handoff document for coding agents and maintainers. Record actual im
 - Phase 05a. Versioned file metadata binds upload grants to reports. The Vercel SDK verifies callbacks, and workers quarantine, validate, scan, and expire unattached objects. Tests use an in-memory storage adapter and controlled scanner verdicts. Downloads stream through a resource-authorized route.
 - Phase 05b–05d. Session and general reports use immutable published revisions, role-aware projections, validated rich text, and revision-bound attachments. PDF and Markdown exports are bounded, including the optional attendance totals. Attendance updates verify the roster, use version checks, and retain the audit history.
 - Uploads default to disabled. Staging needs a private Blob store, an approved isolated scanner, and real callback, quarantine, and download checks before enabling uploads.
+
+- Phase 06a. `0006_assignments` binds assignments to actual cohort sessions. Leader publication freezes a revision and checks the release schedule. Students see only released assignments on published sessions. CODE publication remains gated until the evaluator is configured.
+- Phase 06b–06c. Students own their private attempts, attach scanned PDFs allocated to that draft, and finalize once per idempotency key. Later revisions require explicit draft refresh. Leader reviews preserve immutable grading events, and progress reports expose applicable work and actual results.
 
 ## Decision log
 

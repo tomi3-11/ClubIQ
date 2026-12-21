@@ -30,7 +30,7 @@ export const POST = apiRoute(async (request, { requestId }) => {
   let token = process.env.BLOB_READ_WRITE_TOKEN;
   if (event.type === "blob.generate-client-token") {
     assertSameOrigin(request, config.appOrigin);
-    await requestAccess(db, request, config.appOrigin).policy().requireLeader();
+    await requestAccess(db, request, config.appOrigin).policy().requireMember();
     token = uploadConfiguration().token;
   }
   if (!token) throw new ApiError("UNAVAILABLE", "Private storage is unavailable.");

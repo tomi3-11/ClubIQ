@@ -6,9 +6,10 @@ import type { Access } from "@/server/auth/access";
 import type { Database, Transaction } from "@/server/db";
 import { recordAuditEvent } from "@/server/db/audit";
 import { consumeRateLimit } from "@/server/db/rate-limit";
-import { files, reportRevisionFiles } from "@/server/db/schema";
+import { files, reportRevisionFiles, submissionFiles } from "@/server/db/schema";
 import { ApiError } from "@/server/http/errors";
 import { enqueueJob } from "@/server/jobs/outbox";
+import { assignmentScope, lockOwnDraft, requireAssignedAccess, submissionById } from "@/server/modules/assignments/access";
 import { databaseNow } from "@/server/modules/admissions/cohorts";
 import { lockReport, reportAccess, reportById, reportDraft } from "@/server/modules/reports/access";
 import { storedFilename, type allocateInput } from "./input";
@@ -24,7 +25,19 @@ function dto(row: FileRecord) {
 }
 
 function authorizePurpose(purpose: FileRecord["purpose"], type: FileRecord["intendedResourceType"]) {
-  if (purpose !== "REPORT_IMAGE" || type !== "report") throw new ApiError("FORBIDDEN", "This file purpose is unavailable.");
+  if ((purpose === "REPORT_IMAGE" && type === "report") || (purpose === "STUDENT_REPORT" && type === "submission")) return;
+  throw new ApiError("FORBIDDEN", "This file purpose is unavailable.");
+}
+
+async function uploadScope(tx: Transaction, actor: { userId: string }, type: FileRecord["intendedResourceType"], id: string) {
+  if (type === "submission") {
+    const { scope, revision } = await lockOwnDraft(tx, actor.userId, id);
+    if (revision.kind === "CODE") throw new ApiError("VALIDATION_ERROR", "This assignment does not accept PDFs.");
+    return scope.cohortId;
+  }
+  const report = await lockReport(tx, id);
+  if (report.archivedAt || !await reportDraft(tx, id)) throw new ApiError("CONFLICT", "Open a report draft before uploading an image.");
+  return report.cohortId;
 }
 
 async function quota(tx: Transaction, userId: string, cohortId: string | null, size: number) {
@@ -41,21 +54,21 @@ async function quota(tx: Transaction, userId: string, cohortId: string | null, s
 export async function allocateFile(db: Database, access: Access, input: z.output<typeof allocateInput>, requestId: string) {
   authorizePurpose(input.purpose, input.intendedResourceType);
   const filename = storedFilename(input.originalName, input.mimeType);
-  if (!filename || input.mimeType === "application/pdf" || input.sizeBytes > 5 * 1024 ** 2) {
-    throw new ApiError("VALIDATION_ERROR", "Report images must be JPEG or PNG with a matching extension and at most 5 MiB.");
+  const image = input.purpose === "REPORT_IMAGE";
+  if (!filename || (image ? input.mimeType === "application/pdf" || input.sizeBytes > 5 * 1024 ** 2 : input.mimeType !== "application/pdf")) {
+    throw new ApiError("VALIDATION_ERROR", image
+      ? "Report images must be JPEG or PNG with a matching extension and at most 5 MiB."
+      : "Student report files must be PDFs with a matching extension and at most 10 MiB.");
   }
   return db.transaction(async (tx) => {
-    const actor = await access.authorizeWrite(tx, "leader");
-    const report = await lockReport(tx, input.intendedResourceId);
-    if (report.archivedAt || !await reportDraft(tx, report.id)) {
-      throw new ApiError("CONFLICT", "Open a report draft before uploading an image.");
-    }
-    await quota(tx, actor.userId, report.cohortId, input.sizeBytes);
+    const actor = await access.authorizeWrite(tx, image ? "leader" : "member");
+    const cohortId = await uploadScope(tx, actor, input.intendedResourceType, input.intendedResourceId);
+    await quota(tx, actor.userId, cohortId, input.sizeBytes);
     await consumeRateLimit(tx, { bucketKey: `upload:${actor.userId}`, limit: 30, windowSeconds: 3600 });
     const id = randomUUID();
     const [file] = await tx.insert(files).values({
-      id, uploaderUserId: actor.userId, cohortId: report.cohortId, purpose: input.purpose, mimeType: input.mimeType,
-      sizeBytes: input.sizeBytes, intendedResourceType: input.intendedResourceType, intendedResourceId: report.id,
+      id, uploaderUserId: actor.userId, cohortId, purpose: input.purpose, mimeType: input.mimeType,
+      sizeBytes: input.sizeBytes, intendedResourceType: input.intendedResourceType, intendedResourceId: input.intendedResourceId,
       storageKey: `clubiq/files/${id}.${filename.split(".").at(-1)}`, safeOriginalName: filename,
       expiresAt: sql`statement_timestamp() + interval '15 minutes'`,
     }).returning();
@@ -70,12 +83,12 @@ export async function allocateFile(db: Database, access: Access, input: z.output
 
 export async function issueUpload(db: Database, access: Access, id: string, key: string) {
   return db.transaction(async (tx) => {
-    const actor = await access.authorizeWrite(tx, "leader");
     const [observed] = await tx.select().from(files).where(eq(files.id, id));
-    if (!observed || observed.uploaderUserId !== actor.userId || observed.storageKey !== key) throw missingFile();
+    if (!observed) throw missingFile();
     authorizePurpose(observed.purpose, observed.intendedResourceType);
-    const report = await lockReport(tx, observed.intendedResourceId);
-    if (report.archivedAt || !await reportDraft(tx, report.id)) throw missingFile();
+    const actor = await access.authorizeWrite(tx, observed.purpose === "REPORT_IMAGE" ? "leader" : "member");
+    if (observed.uploaderUserId !== actor.userId || observed.storageKey !== key) throw missingFile();
+    await uploadScope(tx, actor, observed.intendedResourceType, observed.intendedResourceId);
     const [issued] = await tx.update(files).set({ tokenIssuedAt: databaseNow, updatedAt: databaseNow }).where(and(
       eq(files.id, id), eq(files.state, "ALLOCATED"), gt(files.expiresAt, sql`clock_timestamp()`),
       sql`${files.tokenIssuedAt} is null`,
@@ -103,6 +116,18 @@ export async function visibleFile(db: Database, access: Access, id: string) {
   const [file] = await db.select().from(files).where(eq(files.id, id));
   if (!file || file.state === "DELETED") throw missingFile();
   authorizePurpose(file.purpose, file.intendedResourceType);
+  if (file.intendedResourceType === "submission") {
+    const submission = await submissionById(db, file.intendedResourceId);
+    const scope = await assignmentScope(db, submission.assignmentId);
+    await requireAssignedAccess(access, scope, submission.userId);
+    const member = await access.policy().requireMember();
+    if (member.userId !== file.uploaderUserId) {
+      const [linked] = await db.select({ id: submissionFiles.fileId }).from(submissionFiles)
+        .where(and(eq(submissionFiles.fileId, id), eq(submissionFiles.submissionId, submission.id)));
+      if (!linked || file.state !== "READY") throw missingFile();
+    }
+    return file;
+  }
   const report = await reportById(db, file.intendedResourceId);
   await reportAccess(access, report);
   const member = await access.policy().requireMember();
@@ -124,16 +149,21 @@ export async function getFile(db: Database, access: Access, id: string) {
 
 export async function deleteFile(db: Database, access: Access, id: string, requestId: string) {
   return db.transaction(async (tx) => {
-    const actor = await access.authorizeWrite(tx, "leader");
     const [observed] = await tx.select().from(files).where(eq(files.id, id));
     if (!observed) throw missingFile();
     authorizePurpose(observed.purpose, observed.intendedResourceType);
-    await lockReport(tx, observed.intendedResourceId);
+    const actor = await access.authorizeWrite(tx, observed.purpose === "REPORT_IMAGE" ? "leader" : "member");
+    if (observed.intendedResourceType === "submission") await lockOwnDraft(tx, actor.userId, observed.intendedResourceId);
+    else await lockReport(tx, observed.intendedResourceId);
     const [row] = await tx.select().from(files).where(eq(files.id, id)).for("no key update");
     if (row.state === "DELETED") return;
     const [reference] = await tx.select({ id: reportRevisionFiles.revisionId }).from(reportRevisionFiles)
       .where(eq(reportRevisionFiles.fileId, id)).limit(1);
-    if (reference) throw new ApiError("CONFLICT", "Detach this file from its draft before deleting it. Published files are retained.");
+    const [submissionReference] = await tx.select({ id: submissionFiles.submissionId }).from(submissionFiles)
+      .where(eq(submissionFiles.fileId, id));
+    if (reference || submissionReference) {
+      throw new ApiError("CONFLICT", "Detach this file from its draft before deleting it. Historical files are retained.");
+    }
     await tx.update(files).set({ state: "DELETED", version: row.version + 1, updatedAt: databaseNow }).where(eq(files.id, id));
     await enqueueJob(tx, {
       kind: fileCleanupJob, dedupeKey: `file-delete-${id}`, payload: { id }, availableAt: row.expiresAt ?? undefined,
