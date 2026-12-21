@@ -55,6 +55,8 @@ Use the same prompt pattern for each phase. If a phase is too large, ask for its
 
 Agreed: single Next.js deployment; SQL; Google and GitHub OAuth; personal email registration; leader-managed admissions; Resend; two public roadmap tracks; isolated evaluation.
 
+The overhaul starts with a fresh PostgreSQL database. Apply the versioned schema, then create users and club records through the new application.
+
 Proposed defaults to confirm (do not quietly expand scope):
 - Passwordless email magic links, not passwords. OAuth providers are only Google and GitHub. Successful authentication does not authorize student access.
 - Neon, Drizzle, private Vercel Blob, Tiptap document JSON, Monaco (future UI), and Judge0-compatible evaluation. Managed evaluator and exact hosting plans must be selected before production.
@@ -69,4 +71,4 @@ Proposed defaults to confirm (do not quietly expand scope):
 
 A phase is done only when its migrations are reproducible; the API and permissions are implemented and tested; invalid or cross-cohort access is rejected; server secrets never reach clients; documentation describes what was actually built; and the application still builds. Mock external dependencies for local and CI tests, but do not ship a mock evaluator that claims students passed real tests.
 
-If existing ClubIQ conventions conflict with a proposed choice, surface the conflict, document an explicit decision and migrate safely. Do not make destructive migrations or change authentication providers without checking existing data and users.
+If an implementation choice conflicts with the agreed scope, document the decision before changing the contract. Review any destructive schema change against the data in that environment.

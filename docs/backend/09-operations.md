@@ -31,7 +31,7 @@ Names are app contracts; map provider-specific environment variables as required
 | PRIVACY_NOTICE_VERSION | Current notice accepted by new applicants |
 | EMAIL_DAILY_LIMIT, EMAIL_MONTHLY_LIMIT, EMAIL_AUTH_RESERVE | Configured quota guards |
 | BLOB_READ_WRITE_TOKEN (only if needed) | Private Blob; prefer Vercel OIDC where supported |
-| JOBS_SECRET (if scheduler requires it) | Internal job authentication, rotate safely |
+| CRON_SECRET or JOBS_SECRET | Bearer authentication for `/api/v1/internal/jobs/drain`. Vercel path schedules send `CRON_SECRET`. Standalone callers use `JOBS_SECRET`. |
 | EVALUATOR_BASE_URL, EVALUATOR_API_KEY | Allowlisted isolated provider; server-only |
 | EVALUATOR_LANGUAGE_MAP | Validated server config with provider runtime IDs, no client overrides |
 | EVALUATOR_ENABLED, FILE_UPLOADS_ENABLED | Production rollout gates default false until verified |
@@ -55,7 +55,7 @@ Use .env.example with names and placeholders only; avoid NEXT_PUBLIC_ secrets. S
 - On PR: install frozen lockfile, lint, typecheck, unit tests, isolated PostgreSQL migration + integration tests, route tests, production build. Use mocked email/storage/evaluator adapters only for deterministic tests, not production.
 - Staging: same deployment settings with test DB/keys; actual OAuth, Resend delivery, private Blob upload/scan and real evaluator smoke tests, test public caching and role changes.
 - Deploy migrations as reviewed CI/release step with direct migration credential; use expand/contract schema changes and backups before destructive operations. No automatic unsafe schema push in prod, no concurrent migration races.
-- Before migrating existing ClubIQ: inspect existing schema, auth user IDs, memberships and reports; map old records to new domain schema, make backup, dry-run migration with counts/spot checks, preserve verified emails and historical data. Never silently promote legacy users to leaders or force all accounts into a new cohort. If existing auth/SQL differs, capture compatibility ADR and migration plan before writing.
+- Provision a fresh database for the overhaul. Apply the schema to the empty database during staging and production setup. Create identities, memberships and domain records through the new application, using the Phase 02 bootstrap process for the initial verified leader.
 - Monitor API 4xx/5xx/p95, DB pool saturation, email quotas/bounces, evaluation latency/failure/cost, job backlog age and orphan file count. Alerts to maintainers. Define a rollback: prior app deployment compatible with current schema, turn off risky feature flags, recover DB only if necessary with tested backup.
 - Performance targets proposed (verify with Nairobi tests): cached public roadmap p95 <500 ms; warm common authenticated GET p95 <700 ms; normal create/edit API p95 <1s excluding external processing; evaluation accepted promptly and most routine practice results <30s if provider supports it. Measure cold and warm paths separately, including database wake-up. Use paginated/filter indexes and no unbounded reports/data dumps.
 
@@ -75,7 +75,7 @@ Use .env.example with names and placeholders only; avoid NEXT_PUBLIC_ secrets. S
 | Evaluation | Real sample and hidden evaluation, time/memory limit, async restart/retry, outage not failed student grade, hidden data never exposed |
 | Leadership | Last leader safeguard; role/removal and admin routes audited |
 | Partner contracts | Leader CRUD/private PDF versioning; regular member denied even by direct file ID |
-| Deployment | Backup restore drill, secrets scan, migration rehearsal, queue recovery and real provider smoke tests |
+| Deployment | Fresh database schema setup, backup restore drill, secrets scan, queue recovery and real provider smoke tests |
 
 ## Reference documentation (verified 21 December 2026)
 
