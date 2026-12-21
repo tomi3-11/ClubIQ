@@ -7,7 +7,7 @@ This is the handoff document for coding agents and maintainers. Record actual im
 | 01 Foundation | Implemented and verified locally | `neil/overhaul/base` | `0000_foundation` | 11 unit, 7 PostgreSQL integration, 3 HTTP, 1 runtime-config smoke check | Vercel and Neon staging verification pending |
 | 02 Identity/members | Implemented and verified locally | `neil/overhaul/base` | `0001_identity`, `0002_members` | 15 unit, 14 PostgreSQL integration, 7 HTTP, standalone Docker build | Live provider smoke tests pending |
 | 03 Admissions | Implemented and verified locally | `neil/overhaul/base` | `0003_admissions` | 15 unit, 20 PostgreSQL integration, 8 HTTP, standalone Docker build | Live Resend delivery and approved privacy notice pending |
-| 04 Roadmaps/sessions | Not started | — | — | — | |
+| 04 Roadmaps/sessions | Implemented and verified locally | `neil/overhaul/base` | `0004_curriculum` | 15 unit, 24 PostgreSQL integration, 9 HTTP, standalone Docker build | CDN tuning pending staging |
 | 05 Reports/files | Not started | — | — | — | |
 | 06 Assignments | Not started | — | — | — | |
 | 07 Evaluation | Not started | — | — | — | |
@@ -30,6 +30,10 @@ This is the handoff document for coding agents and maintainers. Record actual im
 - Phase 03b. Verified users can submit, revise and withdraw their own applications with explicit consent. Leaders have separate review projections. Submissions and decisions support `Idempotency-Key`.
 - Phase 03c. Approval serializes user and cohort writes, preserves existing leadership, grants membership and enrolment, and queues one decision email in the same transaction. Session revocation and membership status changes now affect cohort policy reads. Removal withdraws active enrolments and completion preserves read-only history.
 - Local integration tests exercise concurrent admission at capacity, idempotency, consent, cross-user requests, enrolment access changes and retry after a mocked Resend failure. Set the approved `PRIVACY_NOTICE_VERSION` before hosted acceptance testing.
+
+- Phase 04a. `0004_curriculum` seeds the LeetCode and App Factory tracks. Leaders can create more tracks, edit draft roadmaps, and publish immutable curriculum revisions. Public list and detail read the current published revision. Descriptions are plain text and resource links are validated HTTPS URLs.
+- Phase 04b–04c. Cohorts pin a published revision by track. Sessions can be supplied as an explicit schedule when pinning or added individually. Composite foreign keys verify the cohort roadmap, pinned revision, week and optional template. Leader edits and status changes are audited. Only eligible cohort members see published sessions.
+- Phase 04 public projections use fresh database reads. Unpublishing takes effect on the next read. Shared caching and Nairobi latency measurements remain staging work.
 
 ## Decision log
 

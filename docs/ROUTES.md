@@ -190,22 +190,22 @@ All paths in this catalogue are full URLs relative to the application origin. **
 
 | Method | Path | Access |
 | --- | --- | --- |
-| GET | `/api/v1/public/roadmaps` | P |
-| GET | `/api/v1/public/roadmaps/:slug` | P |
-| GET/POST | `/api/v1/admin/tracks` | L |
-| PATCH | `/api/v1/admin/tracks/:id` | L |
-| GET/POST | `/api/v1/admin/roadmaps` | L |
-| GET | `/api/v1/admin/roadmaps/:id` | L |
-| POST | `/api/v1/admin/roadmaps/:id/draft` | L |
-| GET/PATCH | `/api/v1/admin/roadmap-revisions/:id` | L |
-| POST | `/api/v1/admin/roadmap-revisions/:id/publish` | L |
-| POST | `/api/v1/admin/roadmaps/:id/unpublish` | L |
-| GET/POST | `/api/v1/admin/cohorts/:id/roadmaps` | L |
-| GET | `/api/v1/cohorts/:id/roadmaps` | C/L |
-| GET | `/api/v1/cohorts/:id/sessions` | C/L |
-| GET | `/api/v1/sessions/:id` | C/L |
-| POST | `/api/v1/admin/cohorts/:id/sessions` | L |
-| PATCH | `/api/v1/admin/sessions/:id` | L |
+| GET | `/api/v1/public/roadmaps` | P · **Live** |
+| GET | `/api/v1/public/roadmaps/:slug` | P · **Live** |
+| GET/POST | `/api/v1/admin/tracks` | L · **Live** |
+| PATCH | `/api/v1/admin/tracks/:id` | L · **Live** |
+| GET/POST | `/api/v1/admin/roadmaps` | L · **Live** |
+| GET | `/api/v1/admin/roadmaps/:id` | L · **Live** |
+| POST | `/api/v1/admin/roadmaps/:id/draft` | L · **Live** |
+| GET/PATCH | `/api/v1/admin/roadmap-revisions/:id` | L · **Live** |
+| POST | `/api/v1/admin/roadmap-revisions/:id/publish` | L · **Live** |
+| POST | `/api/v1/admin/roadmaps/:id/unpublish` | L · **Live** |
+| GET/POST | `/api/v1/admin/cohorts/:id/roadmaps` | L · **Live** |
+| GET | `/api/v1/cohorts/:id/roadmaps` | C/L · **Live** |
+| GET | `/api/v1/cohorts/:id/sessions` | C/L · **Live** |
+| GET | `/api/v1/sessions/:id` | C/L · **Live** |
+| POST | `/api/v1/admin/cohorts/:id/sessions` | L · **Live** |
+| PATCH | `/api/v1/admin/sessions/:id` | L · **Live** |
 
 ### 05 · Files, reports and attendance
 

@@ -29,6 +29,13 @@
       "when": 1797864512443,
       "tag": "0003_admissions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797864681352,
+      "tag": "0004_curriculum",
+      "breakpoints": true
     }
   ]
 }
