@@ -31,6 +31,7 @@ Keep concise entries for deviations from the specification, with date, reason an
 - 2026-12-21. The specs live at `docs/backend/`. The root Next.js app can be hosted natively on Vercel. Its separate Compose project provides local PostgreSQL, a standalone app container and a one-shot migration container alongside the legacy development stack.
 - 2026-12-21. The initial migration stores the nullable audit actor as a UUID and indexes it. Phase 02 will attach the foreign key when the Auth.js identity table exists.
 - 2026-12-21. The jobs endpoint accepts either Vercel's `CRON_SECRET` or a standalone `JOBS_SECRET`. Scheduling cadence is a staging decision once handlers are registered and recovery requirements can be measured.
+- 2026-12-21. The overhaul branch now contains the monolith and its tooling. Use `main` as the reference for the legacy Flask, Clerk, and Next.js implementation when planning the data migration.
 
 ## Pending decisions before production
 

@@ -1,68 +1,24 @@
-# Environmental variable
+# Local configuration and secrets
 .env
-backend.env
-frontend.env
-postgres.env
-backend.env.local
-frontend.env.local
-postgres.env.local
+.env.*
+!.env.example
+.vercel/
 
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-.pytest_cache
-
-# Virtual Environments
-CTenv
-venv
-.venv
-Cenv
-
-# Database
-app.db
-sqlite3.db
-.db
-migrations
-instance
-
-# Logs
-logs/
-*.log
-
-# Node.js / Frontend
+# Dependencies and build outputs
 node_modules/
 .next/
-club/
+out/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
 
-# Flask
-instance/
-.webassets-cache
-
-# IDE
+# Logs and editor files
+logs/
+*.log
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
-
-# OS
 .DS_Store
 Thumbs.db
-
-# Database
-*.db
-*.sqlite3
-
-# Migrations
-migrations
-
-# ClubIQ monolith
-.env.*
-!.env.example
-.vercel/
-next-env.d.ts
-*.tsbuildinfo
-coverage/

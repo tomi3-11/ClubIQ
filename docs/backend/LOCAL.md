@@ -1,6 +1,6 @@
 # Run the ClubIQ backend
 
-The overhaul lives at the repository root. It uses Node.js 24, npm, and PostgreSQL 17. The Compose project publishes the app on port 3000 and PostgreSQL on port 5434, both on loopback. The separate Compose file lets the legacy stack run alongside it during migration planning.
+The app lives at the repository root. It uses Node.js 24, npm, and PostgreSQL 17. The Compose project publishes the app on port 3000 and PostgreSQL on port 5434, both on loopback.
 
 ## Docker
 
