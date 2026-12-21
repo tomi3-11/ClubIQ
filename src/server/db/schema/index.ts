@@ -5,6 +5,7 @@ import { check, index, integer, jsonb, pgEnum, pgTable, primaryKey, timestamp, u
 import { users } from "./identity";
 export * from "./identity";
 export * from "./members";
+export * from "./admissions";
 
 type JsonScalar = string | number | boolean | null;
 export type AuditMetadata = Record<string, JsonScalar>;

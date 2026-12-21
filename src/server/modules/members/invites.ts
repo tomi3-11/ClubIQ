@@ -7,11 +7,11 @@ import { personalEmail } from "@/server/auth/email";
 import type { Database, Transaction } from "@/server/db";
 import { recordAuditEvent } from "@/server/db/audit";
 import { clubMemberships, emailDeliveries, memberInvites, users } from "@/server/db/schema";
-import { ApiError } from "@/server/http/errors";
+import { ApiError, staleRecord } from "@/server/http/errors";
 import { cursorTime, timePage, timeCursor } from "@/server/http/pagination";
 import { hashInviteToken, sealInviteToken } from "@/server/integrations/email/token";
-import { enqueueJob } from "@/server/jobs/outbox";
-import { memberDto, staleRecord } from "./service";
+import { enqueueEmail } from "@/server/integrations/email/queued";
+import { memberDto } from "./service";
 
 export const inviteJobKind = "email.member_invite";
 type Invite = typeof memberInvites.$inferSelect;
@@ -59,10 +59,9 @@ export async function inviteMember(db: Database, access: Access, email: string, 
       tokenHash: hashInviteToken(token), invitedByUserId: actor.userId,
     }).returning();
     const dedupeKey = `member-invite-${id}`;
-    const [delivery] = await tx.insert(emailDeliveries).values({
+    await enqueueEmail(tx, {
       kind: inviteJobKind, recipientEmail: email, dedupeKey, encryptedToken: sealInviteToken(token, secret, id),
-    }).returning({ id: emailDeliveries.id });
-    await enqueueJob(tx, { kind: inviteJobKind, dedupeKey, payload: { inviteId: id, deliveryId: delivery.id } });
+    }, { inviteId: id });
     await recordAuditEvent(tx, {
       actorUserId: actor.userId, action: "member_invite.create", resourceType: "member_invite", resourceId: id, requestId,
     });

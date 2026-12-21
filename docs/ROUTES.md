@@ -165,24 +165,24 @@ All paths in this catalogue are full URLs relative to the application origin. **
 
 | Method | Path | Access |
 | --- | --- | --- |
-| GET | `/api/v1/public/cohorts` | P |
-| GET | `/api/v1/public/cohorts/:slug` | P |
-| GET/POST | `/api/v1/admin/semesters` | L |
-| PATCH | `/api/v1/admin/semesters/:id` | L |
-| GET/POST | `/api/v1/admin/cohorts` | L |
-| GET/PATCH | `/api/v1/admin/cohorts/:id` | L |
-| POST | `/api/v1/admin/cohorts/:id/transition` | L |
-| POST | `/api/v1/cohorts/:cohortId/applications` | U |
-| GET | `/api/v1/me/applications` | U |
-| GET/PATCH | `/api/v1/me/applications/:id` | U-own |
-| POST | `/api/v1/me/applications/:id/withdraw` | U-own |
-| GET | `/api/v1/admin/cohorts/:id/applications` | L |
-| GET | `/api/v1/admin/applications/:id` | L |
-| POST | `/api/v1/admin/applications/:id/decision` | L |
-| POST | `/api/v1/admin/applications/:id/reopen` | L |
-| GET | `/api/v1/me/cohorts` | M |
-| GET/POST | `/api/v1/admin/cohorts/:id/enrolments` | L |
-| PATCH | `/api/v1/admin/cohorts/:id/enrolments/:userId` | L |
+| GET | `/api/v1/public/cohorts` | P · **Live** |
+| GET | `/api/v1/public/cohorts/:slug` | P · **Live** |
+| GET/POST | `/api/v1/admin/semesters` | L · **Live** |
+| PATCH | `/api/v1/admin/semesters/:id` | L · **Live** |
+| GET/POST | `/api/v1/admin/cohorts` | L · **Live** |
+| GET/PATCH | `/api/v1/admin/cohorts/:id` | L · **Live** |
+| POST | `/api/v1/admin/cohorts/:id/transition` | L · **Live** |
+| POST | `/api/v1/cohorts/:cohortId/applications` | U · **Live** |
+| GET | `/api/v1/me/applications` | U · **Live** |
+| GET/PATCH | `/api/v1/me/applications/:id` | U-own · **Live** |
+| POST | `/api/v1/me/applications/:id/withdraw` | U-own · **Live** |
+| GET | `/api/v1/admin/cohorts/:id/applications` | L · **Live** |
+| GET | `/api/v1/admin/applications/:id` | L · **Live** |
+| POST | `/api/v1/admin/applications/:id/decision` | L · **Live** |
+| POST | `/api/v1/admin/applications/:id/reopen` | L · **Live** |
+| GET | `/api/v1/me/cohorts` | M · **Live** |
+| GET/POST | `/api/v1/admin/cohorts/:id/enrolments` | L · **Live** |
+| PATCH | `/api/v1/admin/cohorts/:id/enrolments/:userId` | L · **Live** |
 
 ### 04 · Roadmaps and sessions
 

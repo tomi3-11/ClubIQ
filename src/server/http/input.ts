@@ -65,3 +65,7 @@ export function assertSameOrigin(request: Request, origin: string) {
     throw new ApiError("FORBIDDEN", "The request origin is invalid.");
   }
 }
+
+export function searchPattern(term: string) {
+  return `%${term.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
+}

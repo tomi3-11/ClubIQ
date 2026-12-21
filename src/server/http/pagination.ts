@@ -1,7 +1,7 @@
 import "server-only";
 import { sql, type SQLWrapper } from "drizzle-orm";
 import { z } from "zod";
-import { encodeCursor } from "./cursor";
+import { decodeCursor, encodeCursor } from "./cursor";
 
 export const pageQuery = {
   limit: z.string().regex(/^\d{1,3}$/).transform(Number).pipe(z.number().int().min(1).max(100)).default(25),
@@ -22,4 +22,13 @@ export function timePage<Row extends { cursorTime: string; id: string }>(rows: R
     page: rows.slice(0, limit),
     nextCursor: rows.length > limit ? encodeCursor({ time: last.cursorTime, id: last.id }) : null,
   };
+}
+
+export function beforeCursor(column: SQLWrapper, id: SQLWrapper, cursor?: z.infer<typeof timeCursor>) {
+  return cursor ? sql`(${column}, ${id}) < (${cursor.time}::timestamptz, ${cursor.id}::uuid)` : undefined;
+}
+
+export function parseTimePage<T extends { cursor?: string; limit: number }>(filter: T) {
+  const { cursor, ...params } = filter;
+  return { ...params, after: cursor ? decodeCursor(cursor, timeCursor) : undefined };
 }

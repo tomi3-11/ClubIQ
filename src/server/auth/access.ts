@@ -1,11 +1,10 @@
 import "server-only";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import type { Database, Transaction } from "@/server/db";
-import { clubMemberships, sessions, users } from "@/server/db/schema";
+import { clubMemberships, cohortEnrolments, sessions, users } from "@/server/db/schema";
 import { ApiError } from "@/server/http/errors";
 import { createPolicy, type PolicyReader } from "@/server/policy";
-import { lockUser } from "./adapter";
 import { sessionCookie } from "./config";
 import { personalEmail } from "./email";
 
@@ -14,6 +13,11 @@ export function createAccess(db: Database, token: string | undefined, blockedDom
 
   function policy(database: Database | Transaction, readers?: Omit<PolicyReader, "identity" | "membership">) {
     return createPolicy({
+      async enrollment(userId, cohortId) {
+        const [row] = await database.select({ status: cohortEnrolments.status }).from(cohortEnrolments)
+          .where(and(eq(cohortEnrolments.userId, userId), eq(cohortEnrolments.cohortId, cohortId)));
+        return row?.status ?? null;
+      },
       ...readers,
       async identity() {
         if (!token || !/^[a-zA-Z0-9-]{1,64}$/.test(token)) return null;
@@ -34,12 +38,17 @@ export function createAccess(db: Database, token: string | undefined, blockedDom
     });
   }
 
-  async function authorizeWrite(tx: Transaction, level: "identity" | "member" | "leader", recent = false) {
+  async function authorizeWrite(tx: Transaction, level: "identity" | "member" | "leader", recent = false, targetUserId?: string) {
     const reader = policy(tx);
-    const identity = await reader.requireIdentity();
-    const user = await lockUser(tx, identity.userId);
-    const actor = await (level === "leader" ? reader.requireLeader()
-      : level === "member" ? reader.requireMember() : reader.requireIdentity());
+    const authorize = level === "leader" ? reader.requireLeader
+      : level === "member" ? reader.requireMember : reader.requireIdentity;
+    const identity = await authorize();
+    const locked = await tx.select().from(users)
+      .where(inArray(users.id, targetUserId ? [identity.userId, targetUserId] : [identity.userId]))
+      .orderBy(asc(users.id)).for("no key update");
+    const user = locked.find((record) => record.id === identity.userId);
+    const target = targetUserId ? locked.find((record) => record.id === targetUserId) : undefined;
+    const actor = await authorize();
     if (recent) {
       const [session] = await tx.select({ userId: sessions.userId }).from(sessions).where(and(
         matchingSession(token!),
@@ -47,7 +56,7 @@ export function createAccess(db: Database, token: string | undefined, blockedDom
       ));
       if (!session) throw new ApiError("FORBIDDEN", "Verify your personal email with a new sign-in link, then try again.");
     }
-    return { ...actor, user: user! };
+    return { ...actor, user: user!, target };
   }
 
   return { policy: (readers?: Omit<PolicyReader, "identity" | "membership">) => policy(db, readers), authorizeWrite };

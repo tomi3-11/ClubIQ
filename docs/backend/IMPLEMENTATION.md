@@ -6,7 +6,7 @@ This is the handoff document for coding agents and maintainers. Record actual im
 |---|---|---|---|---|---|
 | 01 Foundation | Implemented and verified locally | `neil/overhaul/base` | `0000_foundation` | 11 unit, 7 PostgreSQL integration, 3 HTTP, 1 runtime-config smoke check | Vercel and Neon staging verification pending |
 | 02 Identity/members | Implemented and verified locally | `neil/overhaul/base` | `0001_identity`, `0002_members` | 15 unit, 14 PostgreSQL integration, 7 HTTP, standalone Docker build | Live provider smoke tests pending |
-| 03 Admissions | Not started | — | — | — | |
+| 03 Admissions | Implemented and verified locally | `neil/overhaul/base` | `0003_admissions` | 15 unit, 20 PostgreSQL integration, 8 HTTP, standalone Docker build | Live Resend delivery and approved privacy notice pending |
 | 04 Roadmaps/sessions | Not started | — | — | — | |
 | 05 Reports/files | Not started | — | — | — | |
 | 06 Assignments | Not started | — | — | — | |
@@ -25,6 +25,11 @@ This is the handoff document for coding agents and maintainers. Record actual im
 - Phase 02a. Auth.js uses the Drizzle adapter and database sessions. Mocked provider callbacks cover Google OIDC, GitHub’s verified primary email, one-use Resend links, and disabled OAuth linking. The schema now references users from audit events.
 - Phase 02b. Live routes cover own profile, member directory, role and status mutations, invitations, and audit listing. PostgreSQL serializes leadership transitions and revokes suspended or removed members’ sessions. The first-leader CLI accepts the UUID of an already verified identity.
 - Phase 02c. Resend uses shared UTC budgets with a reserved sign-in allowance. Invitation jobs encrypt the token in the delivery record, retry with a stable provider key, and record messages that need reconciliation. The app sends auth links synchronously with rate limits. Live Google, GitHub and Resend credentials still need staging smoke tests. Invite URLs target the paused `/invite/accept` frontend path.
+
+- Phase 03a. `0003_admissions` adds semesters, cohorts, applications and enrolments. Public cohort endpoints expose registration status from the database clock and hide draft and archived cohorts. Leaders manage lifecycle, dates and capacity with version checks.
+- Phase 03b. Verified users can submit, revise and withdraw their own applications with explicit consent. Leaders have separate review projections. Submissions and decisions support `Idempotency-Key`.
+- Phase 03c. Approval serializes user and cohort writes, preserves existing leadership, grants membership and enrolment, and queues one decision email in the same transaction. Session revocation and membership status changes now affect cohort policy reads. Removal withdraws active enrolments and completion preserves read-only history.
+- Local integration tests exercise concurrent admission at capacity, idempotency, consent, cross-user requests, enrolment access changes and retry after a mocked Resend failure. Set the approved `PRIVACY_NOTICE_VERSION` before hosted acceptance testing.
 
 ## Decision log
 

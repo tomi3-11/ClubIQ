@@ -27,3 +27,5 @@ export class ApiError extends Error {
     this.status = statuses[code];
   }
 }
+
+export const staleRecord = () => new ApiError("CONFLICT", "The record changed. Reload it and try again.");

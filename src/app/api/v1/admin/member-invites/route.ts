@@ -1,4 +1,3 @@
-import { after } from "next/server";
 import { z } from "zod";
 import { authConfig } from "@/server/auth/config";
 import { canonicalEmail } from "@/server/auth/email";
@@ -8,8 +7,7 @@ import { readJson, readQuery } from "@/server/http/input";
 import { pageQuery, timeCursor } from "@/server/http/pagination";
 import { privateRequest } from "@/server/http/private-route";
 import { apiRoute, ok } from "@/server/http/route";
-import { dispatchQueuedJob } from "@/server/jobs/drain";
-import { jobHandlers } from "@/server/jobs/handlers";
+import { dispatchMailAfterResponse } from "@/server/jobs/immediate";
 import { inviteJobKind, inviteMember, listInvites } from "@/server/modules/members/invites";
 
 const address = z.string().max(300).transform(canonicalEmail).pipe(z.email());
@@ -28,14 +26,6 @@ export const POST = apiRoute(async (request, { requestId }) => {
   const { db, access } = privateRequest(request);
   const { email } = await readJson(request, z.strictObject({ email: address }), 4096);
   const { data, created } = await inviteMember(db, access, email, authConfig().secret, requestId);
-  if (created && process.env.RESEND_API_KEY && process.env.EMAIL_FROM) {
-    after(async () => {
-      try {
-        await dispatchQueuedJob(db, jobHandlers, inviteJobKind, `member-invite-${data.id}`);
-      } catch {
-        console.error(JSON.stringify({ event: "job_dispatch_error", requestId, kind: inviteJobKind }));
-      }
-    });
-  }
+  if (created) dispatchMailAfterResponse(db, inviteJobKind, `member-invite-${data.id}`, requestId);
   return ok(data, created ? 201 : 200);
 });

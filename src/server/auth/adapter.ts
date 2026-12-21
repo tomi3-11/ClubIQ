@@ -60,6 +60,6 @@ export function authAdapter(db: Database, flow: {
 }
 
 export async function lockUser(tx: Transaction, id: string) {
-  const [user] = await tx.select().from(users).where(eq(users.id, id)).for("update");
+  const [user] = await tx.select().from(users).where(eq(users.id, id)).for("no key update");
   return user;
 }

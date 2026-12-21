@@ -1,24 +1,23 @@
 import "server-only";
-import { and, asc, eq, gt, ilike, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, ilike, inArray, or, sql } from "drizzle-orm";
 import type { Access } from "@/server/auth/access";
 import { lockUser } from "@/server/auth/adapter";
 import { personalEmail } from "@/server/auth/email";
 import type { Database, Transaction } from "@/server/db";
 import { recordAuditEvent } from "@/server/db/audit";
-import { auditEvents, clubMemberships, sessions, users } from "@/server/db/schema";
-import { ApiError } from "@/server/http/errors";
+import { auditEvents, clubMemberships, cohortEnrolments, sessions, users } from "@/server/db/schema";
+import { ApiError, staleRecord } from "@/server/http/errors";
+import { searchPattern } from "@/server/http/input";
+
+import { browseApplications } from "@/server/modules/admissions/applications";
+import { ownEnrolments, withdrawActiveEnrolments } from "@/server/modules/admissions/enrolments";
 
 type Membership = typeof clubMemberships.$inferSelect;
 type User = typeof users.$inferSelect;
 type MemberFilter = { after?: string; limit: number; role?: Membership["role"]; status?: Membership["status"]; search?: string };
 
-export const staleRecord = () => new ApiError("CONFLICT", "The record changed. Reload it and try again.");
 export const missingMember = () => new ApiError("NOT_FOUND", "The member was not found.");
 const now = sql`statement_timestamp()`;
-
-export function searchPattern(term: string) {
-  return `%${term.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
-}
 
 export function memberDto(user: User, membership: Membership, admin: boolean) {
   const directory = { userId: user.id, displayName: user.name, role: membership.role, avatar: user.image };
@@ -28,14 +27,20 @@ export function memberDto(user: User, membership: Membership, admin: boolean) {
   } : directory;
 }
 
-function ownDto(user: User, membership: Membership | null) {
+async function ownDto(db: Database | Transaction, user: User, membership: Membership | null) {
+  const [enrolments, applications] = await Promise.all([
+    membership?.status === "ACTIVE" ? ownEnrolments(db, user.id, { limit: 25, eligibleOnly: true }) : { data: [], nextCursor: null },
+    browseApplications(db, { userId: user.id }, { limit: 25, status: "PENDING" }),
+  ]);
   return {
     user: { id: user.id, displayName: user.name, email: user.email, version: user.version },
     membership: membership ? {
       role: membership.role, status: membership.status, version: membership.version,
     } : null,
-    enrolments: [],
-    pendingApplications: [],
+    enrolments: enrolments.data,
+    pendingApplications: applications.data,
+    enrolmentsNextCursor: enrolments.nextCursor,
+    pendingApplicationsNextCursor: applications.nextCursor,
   };
 }
 
@@ -44,7 +49,7 @@ export async function getMe(db: Database, access: Access) {
   const [row] = await db.select({ user: users, membership: clubMemberships }).from(users)
     .leftJoin(clubMemberships, eq(clubMemberships.userId, users.id)).where(eq(users.id, identity.userId));
   if (!row) throw new ApiError("UNAUTHENTICATED", "Sign in is required.");
-  return ownDto(row.user, row.membership);
+  return ownDto(db, row.user, row.membership);
 }
 
 export async function updateMe(db: Database, access: Access, input: { displayName: string; version: number }) {
@@ -55,8 +60,19 @@ export async function updateMe(db: Database, access: Access, input: { displayNam
       name: input.displayName, version: input.version + 1, updatedAt: now,
     }).where(eq(users.id, actor.userId)).returning();
     const [membership] = await tx.select().from(clubMemberships).where(eq(clubMemberships.userId, actor.userId));
-    return ownDto(user, membership ?? null);
+    return ownDto(tx, user, membership ?? null);
   });
+}
+
+async function enrolmentSummary(db: Database, userIds: string[]) {
+  const summary = new Map<string, { active: number; completed: number; withdrawn: number }>();
+  for (const id of userIds) summary.set(id, { active: 0, completed: 0, withdrawn: 0 });
+  if (!userIds.length) return summary;
+  const rows = await db.select({ userId: cohortEnrolments.userId, status: cohortEnrolments.status, total: count() })
+    .from(cohortEnrolments).where(inArray(cohortEnrolments.userId, userIds)).groupBy(cohortEnrolments.userId, cohortEnrolments.status);
+  const keys = { ACTIVE: "active", COMPLETED: "completed", WITHDRAWN: "withdrawn" } as const;
+  for (const row of rows) summary.get(row.userId)![keys[row.status]] = row.total;
+  return summary;
 }
 
 export async function listMembers(db: Database, access: Access, filter: MemberFilter) {
@@ -72,8 +88,12 @@ export async function listMembers(db: Database, access: Access, filter: MemberFi
       filter.after ? gt(clubMemberships.userId, filter.after) : undefined,
       term ? or(ilike(users.email, term), ilike(users.name, term)) : undefined,
     )).orderBy(asc(clubMemberships.userId)).limit(filter.limit + 1);
+  const page = rows.slice(0, filter.limit);
+  const summary = admin ? await enrolmentSummary(db, page.map(({ user }) => user.id)) : undefined;
   return {
-    data: rows.slice(0, filter.limit).map(({ user, membership }) => memberDto(user, membership, admin)),
+    data: page.map(({ user, membership }) => ({
+      ...memberDto(user, membership, admin), ...(summary ? { enrolmentSummary: summary.get(user.id) } : {}),
+    })),
     after: rows.length > filter.limit ? rows[filter.limit - 1].membership.userId : null,
   };
 }
@@ -84,7 +104,8 @@ export async function getMember(db: Database, access: Access, userId: string) {
     .innerJoin(users, eq(users.id, clubMemberships.userId)).where(eq(clubMemberships.userId, userId));
   const admin = actor.role === "LEADER";
   if (!row || (!admin && row.membership.status !== "ACTIVE")) throw missingMember();
-  return memberDto(row.user, row.membership, admin);
+  const dto = memberDto(row.user, row.membership, admin);
+  return admin ? { ...dto, enrolmentSummary: (await enrolmentSummary(db, [userId])).get(userId) } : dto;
 }
 
 export async function lockLeadership(tx: Transaction) {
@@ -122,13 +143,12 @@ export async function bootstrapLeader(db: Database, userId: string, requestId: s
 export async function changeMembership(
   db: Database, access: Access, userId: string, requestId: string,
   input: { role: Membership["role"]; version: number } | { status: Membership["status"]; version: number },
-  withdrawEnrolments?: (tx: Transaction, userId: string) => Promise<void>,
 ) {
   return db.transaction(async (tx) => {
     await lockLeadership(tx);
     const sensitive = "role" in input || input.status !== "ACTIVE";
-    const actor = await access.authorizeWrite(tx, "leader", sensitive);
-    const user = userId === actor.userId ? actor.user : await lockUser(tx, userId);
+    const actor = await access.authorizeWrite(tx, "leader", sensitive, userId);
+    const user = actor.target;
     if (!user) throw missingMember();
     const [membership] = await tx.select().from(clubMemberships).where(eq(clubMemberships.userId, userId));
     if (!membership) throw missingMember();
@@ -157,11 +177,11 @@ export async function changeMembership(
       version: membership.version + 1, changedByUserId: actor.userId,
     }).where(eq(clubMemberships.userId, userId)).returning();
     if (status !== "ACTIVE") await tx.delete(sessions).where(eq(sessions.userId, userId));
-    if (status === "REMOVED") await withdrawEnrolments?.(tx, userId);
+    const withdrawn = status === "REMOVED" ? await withdrawActiveEnrolments(tx, userId) : 0;
     await recordAuditEvent(tx, {
       actorUserId: actor.userId, action: "role" in input ? "member.role" : "member.status",
       resourceType: "member", resourceId: userId, requestId,
-      safeMetadata: { oldRole: membership.role, newRole: role, oldStatus: membership.status, newStatus: status },
+      safeMetadata: { oldRole: membership.role, newRole: role, oldStatus: membership.status, newStatus: status, withdrawnEnrolments: withdrawn },
     });
     return memberDto(user, updated, true);
   });
