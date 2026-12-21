@@ -1,0 +1,11 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!next.config.ts
+!src/
+!src/**
+!drizzle/
+!drizzle/**
+!scripts/
+!scripts/migrate.ts

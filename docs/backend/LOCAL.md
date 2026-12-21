@@ -1,0 +1,44 @@
+# Run the ClubIQ backend
+
+The overhaul lives at the repository root. It uses Node.js 24, npm, and PostgreSQL 17. The Compose project publishes the app on port 3000 and PostgreSQL on port 5434, both on loopback. The separate Compose file lets the legacy stack run alongside it during migration planning.
+
+## Docker
+
+```sh
+docker compose -f compose.overhaul.yaml up --build --wait
+curl --fail http://localhost:3000/api/v1/health
+```
+
+Compose starts PostgreSQL, runs the checked-in migrations in a one-shot container, then starts the standalone Next.js image as the `node` user. The app image receives its configuration at runtime. Its health endpoint checks liveness. An authorized request to the jobs endpoint also exercises the runtime database connection.
+
+```sh
+docker compose -f compose.overhaul.yaml run --rm migrate
+docker compose -f compose.overhaul.yaml down
+```
+
+The first command reapplies any pending migrations. The second stops the local stack and keeps its database volume. Override the ports with `CLUBIQ_APP_PORT` and `CLUBIQ_DB_PORT` if needed. Compose's built-in credentials are for this local stack.
+
+## Run the checks
+
+With Compose running, use the following commands.
+
+```sh
+npm ci
+npm run lint
+npm run typecheck
+npm run db:check
+npm test
+TEST_DATABASE_URL=postgresql://clubiq:clubiq-local-only@127.0.0.1:5434/clubiq npm run test:integration
+TEST_APP_URL=http://127.0.0.1:3000 TEST_JOBS_SECRET=clubiq-local-only-jobs-secret-000000000 npm run test:api
+npm run build
+```
+
+The integration suite requires a test PostgreSQL role with `CREATEDB`. It creates a disposable database, exercises fresh and repeated migrations, then drops the database it created. The HTTP suite requires a running application with a migrated database.
+
+For a host development server, start just the `db` Compose service, use [the environment template](../../.env.example) to set `APP_URL`, the local PostgreSQL URLs, and `JOBS_SECRET` in `.env.local`, then run `npm run db:migrate` and `npm run dev`. Use the loopback database address from the integration example for both URLs locally. Stop the Compose app first if you want to reuse port 3000.
+
+## Staging on Vercel
+
+- Use the repository root as the project's Root Directory and the Next.js preset. Set `APP_URL` to the canonical HTTPS staging origin.
+- Set `DATABASE_URL` to the pooled URL for a dedicated Neon staging environment. Keep `DATABASE_URL_UNPOOLED` in the reviewed migration job or release environment and run `npm run db:migrate` there before application smoke tests. Use TLS with `sslmode=verify-full` for Neon connections. Configure the runtime role's server-side statement timeout below the application's seven-second query deadline. [Neon and Drizzle connectivity](https://neon.com/docs/guides/drizzle) and [pooling settings](https://neon.com/docs/connect/connection-pooling)
+- For a staging scheduler, configure a Vercel Schedules path target to POST to `/api/v1/internal/jobs/drain` and set a generated `CRON_SECRET` in that Vercel environment. For a standalone caller, use `JOBS_SECRET` as the bearer token instead. Set one of these variables per environment. Deployment protection, if enabled, also needs to permit the schedule and authorized smoke tests. Final cadence depends on the selected staging plan and job workloads. [Schedule configuration](https://vercel.com/docs/schedules/configuration) and [path target authentication](https://vercel.com/docs/schedules/handle-runs)

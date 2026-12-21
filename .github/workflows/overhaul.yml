@@ -1,0 +1,44 @@
+name: ClubIQ overhaul
+
+on:
+  push:
+    branches:
+      - main
+      - neil/overhaul/**
+  pull_request:
+    branches:
+      - main
+      - neil/overhaul/base
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      TEST_DATABASE_URL: postgresql://clubiq:clubiq-local-only@127.0.0.1:5434/clubiq
+      TEST_APP_URL: http://127.0.0.1:3000
+      TEST_JOBS_SECRET: clubiq-local-only-jobs-secret-000000000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci --no-audit
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run db:check
+      - run: npm test
+      - run: docker compose -f compose.overhaul.yaml up --build --wait --wait-timeout 120
+      - run: npm run test:integration
+      - run: npm run test:api
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose -f compose.overhaul.yaml logs --no-color
+      - name: Stop containers
+        if: always()
+        run: docker compose -f compose.overhaul.yaml down --volumes
