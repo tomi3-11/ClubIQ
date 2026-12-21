@@ -17,6 +17,7 @@ The migration service applies the checked-in SQL before the application starts. 
 
 - [Backend specification](docs/backend/README.md)
 - [Frontend specification](docs/frontend/README.md)
+- [Frontend-to-backend route map](docs/ROUTES.md)
 - [Backend implementation status](docs/backend/IMPLEMENTATION.md)
 - [Frontend implementation status and local gallery](docs/frontend/IMPLEMENTATION.md)
 - [Contributing to ClubIQ](CONTRIBUTING.md)

@@ -1,0 +1,296 @@
+# ClubIQ route map
+
+ClubIQ serves pages and APIs from the same Next.js app. Browser routes use paths such as `/roadmaps/[slug]`. The corresponding API routes use `/api/v1`, such as `GET /api/v1/public/roadmaps/:slug`. Auth.js owns `/api/auth/*`. Query strings in page examples select context within the same page.
+
+The first table lists the routes implemented today. The mapping and API catalogue below describe the planned product. The domain data is still pending.
+
+## Running locally
+
+| Layer | Route | Use |
+| --- | --- | --- |
+| Frontend | [`GET /`](http://localhost:3000/) | ClubIQ landing page. Its health link opens `GET /api/v1/health`. |
+| Frontend, Docker preview profile | [`GET /design-system`](http://localhost:3100/design-system) | Development gallery with local fixtures. |
+| Backend | [`GET /api/v1/health`](http://localhost:3000/api/v1/health) | Public liveness. |
+| Backend | `POST /api/v1/internal/jobs/drain` | Scheduler-only job dispatch, authenticated with a bearer secret. |
+
+The preview runs the same app on port 3100, so it also serves the landing page and API routes. Use port 3000 to check production-mode behavior.
+
+## Frontend pages and their planned APIs
+
+API paths in the tables below are relative to **`/api/v1`**, except where the full `/api/auth/*` path appears. A page can use the same authorized service directly during server rendering. Parameters in brackets belong to the frontend URL. Parameters prefixed with a colon belong to the API.
+
+### Public, sign-in and account
+
+| Frontend page | Backend reads and actions |
+| --- | --- |
+| `/` | The current landing is static. The F03 homepage adds `GET /public/roadmaps` and `GET /public/cohorts`. |
+| `/roadmaps` | `GET /public/roadmaps` |
+| `/roadmaps/[slug]` | `GET /public/roadmaps/:slug` |
+| `/cohorts` | `GET /public/cohorts` |
+| `/register/[slug]` | `GET /public/cohorts/:slug`, `GET /me`, and `GET /me/applications`. Submit with `POST /cohorts/:cohortId/applications`. |
+| `/sign-in` | Auth.js sign-in under `/api/auth/*`. |
+| `/auth/check-email` | Shows the Auth.js email-link flow state. Resend is called server-side. |
+| `/auth/error` | Shows a safe error from the Auth.js flow. |
+| `/invite/accept` | `POST /member-invites/accept` after verified sign-in. |
+| `/account`, `/account/applications` | `GET /me`, `GET /me/applications` |
+| `/account/applications/[id]` | `GET/PATCH /me/applications/:id`, `POST /me/applications/:id/withdraw` |
+| `/account/profile` | `GET/PATCH /me`; Auth.js sign-out under `/api/auth/*`. |
+| `/privacy` | Approved privacy notice matching the configured version. |
+
+### Member workspace
+
+| Frontend page | Backend reads and actions |
+| --- | --- |
+| `/app?cohort=[id]` | `GET /me`, `GET /me/cohorts`, `GET /cohorts/:id/sessions`, `GET /cohorts/:id/assignments`, `GET /me/progress?cohortId=…` |
+| `/app/cohorts/[cohortId]/roadmap` | `GET /cohorts/:id/roadmaps`, `GET /cohorts/:id/sessions`, `GET /cohorts/:id/assignments`, `GET /me/progress` |
+| `/app/cohorts/[cohortId]/sessions` | `GET /cohorts/:id/sessions` |
+| `/app/sessions/[sessionId]` | `GET /sessions/:id`, `GET /cohorts/:id/assignments`, and `GET /reports` with session scope. |
+| `/app/cohorts/[cohortId]/assignments` | `GET /cohorts/:id/assignments`, `GET /me/progress` |
+| `/app/assignments/[assignmentId]` | `GET /assignments/:id`, `GET/POST /assignments/:id/submissions` |
+| `/app/assignments/[assignmentId]/work/[submissionId]` | `GET/PATCH /submissions/:id`, `POST /submissions/:id/finalize`, `POST /submissions/:id/runs`, `GET /evaluations/:id`, `POST /evaluations/:id/refresh`. Written or project attachments use the shared file flow below. |
+| `/app/submissions/[submissionId]` | `GET /submissions/:id`, `GET /submissions/:id/evaluations`, `GET /evaluations/:id`. |
+| `/app/cohorts/[cohortId]/progress` | `GET /me/progress`, `GET /me/attendance` with cohort or track scope. |
+| `/app/reports` | `GET /reports` |
+| `/app/reports/[reportId]` | `GET /reports/:id`, `GET /files/:id/download` for accessible attachments. |
+| `/app/members` | `GET /members`, `GET /members/:userId` with member-safe fields. |
+
+The member shell uses `GET /me` and `GET /me/cohorts` for identity and the cohort switcher. Its profile and application navigation opens the account pages above.
+
+### Leadership overview, members and admissions
+
+| Frontend page | Backend reads and actions |
+| --- | --- |
+| `/admin` | `GET /me`, `GET /admin/cohorts`. Scoped sections can use `GET /admin/cohorts/:id/applications`, `GET /cohorts/:id/sessions`, and `GET /admin/cohorts/:id/progress` as their phases land. |
+| `/admin/members` | `GET /members`, `GET /members/:userId` with leader-authorized fields. |
+| `/admin/members/[userId]` | `GET /members/:userId`, `PATCH /admin/members/:userId/role`, `PATCH /admin/members/:userId/status` |
+| `/admin/members/invites` | `GET/POST /admin/member-invites`, `POST /admin/member-invites/:id/revoke` |
+| `/admin/semesters` | `GET/POST /admin/semesters`, `PATCH /admin/semesters/:id` |
+| `/admin/cohorts` | `GET/POST /admin/cohorts` |
+| `/admin/cohorts/new` | `GET /admin/semesters`, `POST /admin/cohorts` |
+| `/admin/cohorts/[cohortId]` | `GET/PATCH /admin/cohorts/:id`, `POST /admin/cohorts/:id/transition` |
+| `/admin/cohorts/[cohortId]/enrolments` | `GET/POST /admin/cohorts/:id/enrolments`, `PATCH /admin/cohorts/:id/enrolments/:userId` |
+| `/admin/applications?cohort=[id]` | `GET /admin/cohorts/:id/applications` |
+| `/admin/applications/[applicationId]` | `GET /admin/applications/:id`, `POST /admin/applications/:id/decision`, `POST /admin/applications/:id/reopen` |
+| `/admin/cohorts/[cohortId]/progress` | `GET /admin/cohorts/:id/progress` in backend Phase 06. |
+
+### Leadership curriculum and sessions
+
+| Frontend page | Backend reads and actions |
+| --- | --- |
+| `/admin/roadmaps` | `GET/POST /admin/tracks`, `PATCH /admin/tracks/:id`, `GET/POST /admin/roadmaps` |
+| `/admin/roadmaps/new` | `GET /admin/tracks`, `POST /admin/roadmaps` |
+| `/admin/roadmaps/[roadmapId]` | `GET /admin/roadmaps/:id`, `POST /admin/roadmaps/:id/draft`, `POST /admin/roadmaps/:id/unpublish` |
+| `/admin/roadmaps/[roadmapId]/revisions/[revisionId]` | `GET/PATCH /admin/roadmap-revisions/:id`, `POST /admin/roadmap-revisions/:id/publish` |
+| `/admin/cohorts/[cohortId]/roadmaps` | `GET/POST /admin/cohorts/:id/roadmaps` |
+| `/admin/sessions?cohort=[id]` | `GET /cohorts/:id/sessions` |
+| `/admin/cohorts/[cohortId]/sessions/new` | `GET /admin/cohorts/:id/roadmaps`, `POST /admin/cohorts/:id/sessions` |
+| `/admin/sessions/[sessionId]` | `GET /sessions/:id`, `PATCH /admin/sessions/:id` |
+
+### Leadership reports and attendance
+
+| Frontend page | Backend reads and actions |
+| --- | --- |
+| `/admin/reports` | `GET /reports` with leader access, `POST /admin/reports`, `GET /admin/reports/export`. |
+| `/admin/reports/new?session=[id]` | `POST /admin/reports` |
+| `/admin/reports/[reportId]` | `GET /reports/:id`, `PATCH /admin/reports/:id`, `GET /admin/reports/:id/revisions`, `POST /admin/reports/:id/draft`, `POST /admin/reports/:id/unpublish`, `POST /admin/reports/:id/archive`, `GET /admin/reports/:id/export`. |
+| `/admin/reports/[reportId]/revisions/[revisionId]` | `GET/PATCH /admin/report-revisions/:id`, `POST /admin/report-revisions/:id/publish`. Attachments use the shared file flow. |
+| `/admin/attendance?cohort=[id]` | `GET /cohorts/:id/sessions` |
+| `/admin/sessions/[sessionId]/attendance` | `GET/PUT /admin/sessions/:id/attendance` |
+
+### Leadership assignments and review
+
+| Frontend page | Backend reads and actions |
+| --- | --- |
+| `/admin/assignments?cohort=[id]` | `GET /cohorts/:id/assignments` with leader access. |
+| `/admin/sessions/[sessionId]/assignments/new` | `POST /admin/sessions/:id/assignments` |
+| `/admin/assignments/[assignmentId]` | `GET /assignments/:id`, `PATCH /admin/assignments/:id`, `GET /admin/assignments/:id/revisions`, `POST /admin/assignments/:id/draft`, `POST /admin/assignments/:id/transition` |
+| `/admin/assignments/[assignmentId]/revisions/[revisionId]` | `GET/PATCH /admin/assignment-revisions/:id`, `POST /admin/assignment-revisions/:id/publish` |
+| `/admin/assignments/[assignmentId]/revisions/[revisionId]/tests` | `GET/PUT /admin/assignment-revisions/:id/test-cases` |
+| `/admin/assignments/[assignmentId]/submissions` | `GET /assignments/:id/submissions` with leader access. |
+| `/admin/submissions/[submissionId]` | `GET /submissions/:id`, `GET /submissions/:id/evaluations`, `GET /evaluations/:id`, permitted `POST /evaluations/:id/refresh`, `POST /admin/submissions/:id/review`, `POST /admin/submissions/:id/retry-evaluation` |
+
+### Leadership partners, contracts and audit
+
+| Frontend page | Backend reads and actions |
+| --- | --- |
+| `/admin/partners` | `GET/POST /admin/partners` |
+| `/admin/partners/[partnerId]` | `GET/PATCH /admin/partners/:id`, `POST /admin/partners/:id/archive`, `GET/POST /admin/partners/:id/contracts` |
+| `/admin/contracts/[contractId]` | `GET/PATCH /admin/contracts/:id`, `GET/POST /admin/contracts/:id/documents`, `POST /admin/contracts/:id/archive`. Contract attachments use the shared file flow with leader access. |
+| `/admin/audit` | `GET /admin/audit-events` |
+
+For an attachment, allocate with `POST /files`, upload through the authorized SDK flow at `POST /files/upload`, and check readiness with `GET /files/:id`. Attach ready files using the owning report, submission or contract action. `DELETE /files/:id` applies to eligible draft files, and `GET /files/:id/download` rechecks access before serving content.
+
+## Backend route catalogue
+
+All paths in this catalogue are full URLs relative to the application origin. **Live** marks implemented routes. All other catalogue entries are planned. Access follows the phase specs. **P** means public, **U** verified identity, **M** active member, **C** eligible cohort enrolment, **L** active leader, and **S** authenticated scheduler or provider. Ownership, resource visibility and read-only history still apply.
+
+### Auth.js
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET/POST | `/api/auth/[...nextauth]` | Auth.js session, sign-in, sign-out and magic-link workflow in Phase 02. |
+| GET | `/api/auth/callback/google` | Google OAuth callback through the Auth.js handler. |
+| GET | `/api/auth/callback/github` | GitHub OAuth callback through the Auth.js handler. |
+
+### 01 · Foundation
+
+[Phase 01 specification](backend/01-foundation.md)
+
+| Method | Path | Access |
+| --- | --- | --- |
+| GET | `/api/v1/health` | P · **Live** |
+| GET | `/api/v1/admin/audit-events` | L |
+| POST | `/api/v1/internal/jobs/drain` | S · **Live** |
+
+### 02 · Identity and membership
+
+[Phase 02 specification](backend/02-identity-members.md)
+
+| Method | Path | Access |
+| --- | --- | --- |
+| GET | `/api/v1/me` | U |
+| PATCH | `/api/v1/me` | U |
+| GET | `/api/v1/members` | M |
+| GET | `/api/v1/members/:userId` | M |
+| POST | `/api/v1/admin/member-invites` | L |
+| GET | `/api/v1/admin/member-invites` | L |
+| POST | `/api/v1/admin/member-invites/:id/revoke` | L |
+| POST | `/api/v1/member-invites/accept` | U |
+| PATCH | `/api/v1/admin/members/:userId/role` | L |
+| PATCH | `/api/v1/admin/members/:userId/status` | L |
+
+### 03 · Admissions and enrolments
+
+[Phase 03 specification](backend/03-admissions.md)
+
+| Method | Path | Access |
+| --- | --- | --- |
+| GET | `/api/v1/public/cohorts` | P |
+| GET | `/api/v1/public/cohorts/:slug` | P |
+| GET/POST | `/api/v1/admin/semesters` | L |
+| PATCH | `/api/v1/admin/semesters/:id` | L |
+| GET/POST | `/api/v1/admin/cohorts` | L |
+| GET/PATCH | `/api/v1/admin/cohorts/:id` | L |
+| POST | `/api/v1/admin/cohorts/:id/transition` | L |
+| POST | `/api/v1/cohorts/:cohortId/applications` | U |
+| GET | `/api/v1/me/applications` | U |
+| GET/PATCH | `/api/v1/me/applications/:id` | U-own |
+| POST | `/api/v1/me/applications/:id/withdraw` | U-own |
+| GET | `/api/v1/admin/cohorts/:id/applications` | L |
+| GET | `/api/v1/admin/applications/:id` | L |
+| POST | `/api/v1/admin/applications/:id/decision` | L |
+| POST | `/api/v1/admin/applications/:id/reopen` | L |
+| GET | `/api/v1/me/cohorts` | M |
+| GET/POST | `/api/v1/admin/cohorts/:id/enrolments` | L |
+| PATCH | `/api/v1/admin/cohorts/:id/enrolments/:userId` | L |
+
+### 04 · Roadmaps and sessions
+
+[Phase 04 specification](backend/04-roadmaps-sessions.md)
+
+| Method | Path | Access |
+| --- | --- | --- |
+| GET | `/api/v1/public/roadmaps` | P |
+| GET | `/api/v1/public/roadmaps/:slug` | P |
+| GET/POST | `/api/v1/admin/tracks` | L |
+| PATCH | `/api/v1/admin/tracks/:id` | L |
+| GET/POST | `/api/v1/admin/roadmaps` | L |
+| GET | `/api/v1/admin/roadmaps/:id` | L |
+| POST | `/api/v1/admin/roadmaps/:id/draft` | L |
+| GET/PATCH | `/api/v1/admin/roadmap-revisions/:id` | L |
+| POST | `/api/v1/admin/roadmap-revisions/:id/publish` | L |
+| POST | `/api/v1/admin/roadmaps/:id/unpublish` | L |
+| GET/POST | `/api/v1/admin/cohorts/:id/roadmaps` | L |
+| GET | `/api/v1/cohorts/:id/roadmaps` | C/L |
+| GET | `/api/v1/cohorts/:id/sessions` | C/L |
+| GET | `/api/v1/sessions/:id` | C/L |
+| POST | `/api/v1/admin/cohorts/:id/sessions` | L |
+| PATCH | `/api/v1/admin/sessions/:id` | L |
+
+### 05 · Files, reports and attendance
+
+[Phase 05 specification](backend/05-reports-files.md)
+
+| Method | Path | Access |
+| --- | --- | --- |
+| POST | `/api/v1/files` | C-active/L as applicable |
+| POST | `/api/v1/files/upload` | authenticated SDK flow |
+| GET | `/api/v1/files/:id` | resource policy |
+| GET | `/api/v1/files/:id/download` | resource policy; contract PDFs require L |
+| DELETE | `/api/v1/files/:id` | owning permitted draft actor/L |
+| GET | `/api/v1/reports` | M/L |
+| GET | `/api/v1/reports/:id` | M/L |
+| POST | `/api/v1/admin/reports` | L |
+| PATCH | `/api/v1/admin/reports/:id` | L |
+| GET | `/api/v1/admin/reports/:id/revisions` | L |
+| GET/PATCH | `/api/v1/admin/report-revisions/:id` | L |
+| POST | `/api/v1/admin/reports/:id/draft` | L |
+| POST | `/api/v1/admin/report-revisions/:id/publish` | L |
+| POST | `/api/v1/admin/reports/:id/unpublish` | L |
+| POST | `/api/v1/admin/reports/:id/archive` | L |
+| GET | `/api/v1/admin/reports/:id/export` | L |
+| GET | `/api/v1/admin/reports/export` | L |
+| GET | `/api/v1/admin/sessions/:id/attendance` | L |
+| PUT | `/api/v1/admin/sessions/:id/attendance` | L |
+| GET | `/api/v1/me/attendance` | M |
+
+### 06 · Assignments and submissions
+
+[Phase 06 specification](backend/06-assignments.md)
+
+| Method | Path | Access |
+| --- | --- | --- |
+| GET | `/api/v1/cohorts/:id/assignments` | C/L |
+| GET | `/api/v1/assignments/:id` | C/L |
+| POST | `/api/v1/admin/sessions/:id/assignments` | L |
+| PATCH | `/api/v1/admin/assignments/:id` | L |
+| GET | `/api/v1/admin/assignments/:id/revisions` | L |
+| GET/PATCH | `/api/v1/admin/assignment-revisions/:id` | L |
+| POST | `/api/v1/admin/assignments/:id/draft` | L |
+| POST | `/api/v1/admin/assignment-revisions/:id/publish` | L |
+| POST | `/api/v1/admin/assignments/:id/transition` | L |
+| POST | `/api/v1/assignments/:id/submissions` | C-active (own) |
+| GET | `/api/v1/assignments/:id/submissions` | C-own/L |
+| GET/PATCH | `/api/v1/submissions/:id` | C-own/L read; C-active-own write |
+| POST | `/api/v1/submissions/:id/finalize` | C-active-own |
+| POST | `/api/v1/admin/submissions/:id/review` | L |
+| GET | `/api/v1/me/progress` | M |
+| GET | `/api/v1/admin/cohorts/:id/progress` | L |
+
+### 07 · Automated evaluation
+
+[Phase 07 specification](backend/07-evaluation.md)
+
+| Method | Path | Access |
+| --- | --- | --- |
+| GET | `/api/v1/admin/assignment-revisions/:id/test-cases` | L |
+| PUT | `/api/v1/admin/assignment-revisions/:id/test-cases` | L |
+| POST | `/api/v1/submissions/:id/runs` | C-active-own |
+| GET | `/api/v1/evaluations/:id` | C-own/L |
+| POST | `/api/v1/evaluations/:id/refresh` | C-active-own/L |
+| GET | `/api/v1/submissions/:id/evaluations` | C-own/L |
+| POST | `/api/v1/admin/submissions/:id/retry-evaluation` | L |
+
+Evaluation jobs use the shared scheduler route from Phase 01.
+
+### 08 · Partners and contracts
+
+[Phase 08 specification](backend/08-partners-contracts.md)
+
+| Method | Path | Access |
+| --- | --- | --- |
+| GET/POST | `/api/v1/admin/partners` | L |
+| GET/PATCH | `/api/v1/admin/partners/:id` | L |
+| POST | `/api/v1/admin/partners/:id/archive` | L |
+| GET/POST | `/api/v1/admin/partners/:id/contracts` | L |
+| GET/PATCH | `/api/v1/admin/contracts/:id` | L |
+| GET/POST | `/api/v1/admin/contracts/:id/documents` | L |
+| POST | `/api/v1/admin/contracts/:id/archive` | L |
+
+Contract downloads use the shared file download route from Phase 05 with the leader check.
+
+## Contract details to resolve before wiring
+
+- The registration page opens a public cohort by slug, but submission uses a cohort ID. Confirm the public cohort detail DTO supplies the stable ID needed for the submit action.
+- The administrator overview composes existing scoped endpoints. Add a dedicated dashboard aggregate only if a later backend contract specifies one.
+- Optional editorial pages and navigation entries require approved copy and a defined route. The frontend specs describe these as optional sections, so this catalogue covers the explicit page inventory.

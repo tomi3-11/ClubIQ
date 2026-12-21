@@ -9,7 +9,7 @@ docker compose -f compose.overhaul.yaml up --build --wait
 curl --fail http://localhost:3000/api/v1/health
 ```
 
-Compose starts PostgreSQL, runs the checked-in migrations in a one-shot container, then starts the standalone Next.js image as the `node` user. The app image receives its configuration at runtime. Its health endpoint checks liveness. An authorized request to the jobs endpoint also exercises the runtime database connection.
+Compose starts PostgreSQL, runs the checked-in migrations in a one-shot container, then starts the standalone Next.js image as the `node` user. Open `http://localhost:3000/` for the ClubIQ landing page. The app image receives its configuration at runtime. Its health endpoint checks liveness. An authorized request to the jobs endpoint also exercises the runtime database connection.
 
 ```sh
 docker compose -f compose.overhaul.yaml run --rm migrate

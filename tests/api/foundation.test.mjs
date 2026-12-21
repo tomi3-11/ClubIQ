@@ -8,6 +8,15 @@ assert(url && secret, "Set TEST_APP_URL and TEST_JOBS_SECRET to the isolated tes
 const get = (path, init) => fetch(new URL(path, url), { ...init, signal: AbortSignal.timeout(10_000) });
 const drain = "/api/v1/internal/jobs/drain";
 
+test("the root serves a ClubIQ landing page with a working health link", async () => {
+  const response = await get("/");
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type"), /text\/html/);
+  const page = await response.text();
+  assert.match(page, /<h1[^>]*>ClubIQ<\/h1>/);
+  assert.match(page, /href="\/api\/v1\/health"/);
+});
+
 test("the production server excludes the design gallery", async () => {
   const response = await get("/design-system");
   assert.equal(response.status, 404);
