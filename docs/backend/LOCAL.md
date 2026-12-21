@@ -37,13 +37,21 @@ npm run typecheck
 npm run db:check
 npm test
 TEST_DATABASE_URL=postgresql://clubiq:clubiq-local-only@127.0.0.1:5434/clubiq npm run test:integration
-TEST_APP_URL=http://127.0.0.1:3000 TEST_JOBS_SECRET=clubiq-local-only-jobs-secret-000000000 npm run test:api
+TEST_DATABASE_URL=postgresql://clubiq:clubiq-local-only@127.0.0.1:5434/clubiq TEST_APP_URL=http://127.0.0.1:3000 TEST_JOBS_SECRET=clubiq-local-only-jobs-secret-000000000 npm run test:api
 npm run build
 ```
 
 The integration suite requires a test PostgreSQL role with `CREATEDB`. It creates a disposable database, exercises fresh and repeated migrations, then drops the database it created. The HTTP suite targets a production-mode application with a migrated database, as started by Compose.
 
 For a host development server, start just the `db` Compose service, use [the environment template](../../.env.example) to set `APP_URL`, the local PostgreSQL URLs, and `JOBS_SECRET` in `.env.local`, then run `npm run db:migrate` and `npm run dev`. Use the loopback database address from the integration example for both URLs locally. Stop the Compose app first if you want to reuse port 3000.
+
+## Sign-in and first leader
+
+- The built-in Auth.js sign-in endpoint is `/api/auth/signin`. Configure Google and GitHub OAuth app credentials for the canonical `APP_URL` and register the provider callbacks under `/api/auth/callback/google` and `/api/auth/callback/github`.
+- Set a unique `AUTH_SECRET` per deployment. Configure `RESEND_API_KEY` and `EMAIL_FROM` to enable email links. Compose accepts provider variables from the environment or an explicit `--env-file`. Use the local PostgreSQL DSNs from this guide when doing host-based development.
+- Sign in before bootstrapping. Identify the verified account by its UUID in the intended database, confirm the direct connection points to that database, and run `npm run db:bootstrap-leader -- <verified-user-uuid>`. The CLI accepts one identity and records the bootstrap in the audit log. Sign in with a fresh email link before making sensitive membership changes.
+- Invitations put the one-use token in the `/invite/accept` URL fragment. The paused frontend will pass it in the body of `POST /api/v1/member-invites/accept` once the recipient has signed in. For local testing send that POST with the token from the delivered message, a verified session cookie, and the canonical `Origin`.
+- Mail usage counts reserved send attempts in UTC. Invitation delivery uses the same logical Resend idempotency key for retries. Review failed records with `RECONCILE_REQUIRED` against provider activity before retrying manually. Rotate the secret with pending deliveries accounted for because encrypted invite tokens use a key derived from it.
 
 ## Staging on Vercel
 

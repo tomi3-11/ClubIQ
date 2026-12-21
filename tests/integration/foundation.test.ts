@@ -45,7 +45,7 @@ afterAll(async () => {
 
 it("migrates a fresh database once even when migration commands overlap", async () => {
   const result = await db.execute(sql`SELECT count(*)::int AS count FROM drizzle.__drizzle_migrations`);
-  expect(result.rows).toEqual([{ count: 1 }]);
+  expect(result.rows).toEqual([{ count: 3 }]);
 });
 
 it("enforces the rate limit across simultaneous connections and isolates buckets", async () => {
@@ -67,6 +67,9 @@ it("enforces the rate limit across simultaneous connections and isolates buckets
 
 it("serializes duplicate requests and reauthorizes all replays", async () => {
   const userId = randomUUID();
+  await db.insert(schema.users).values({
+    id: userId, name: "Fixture", email: "foundation@example.com", emailVerified: new Date(),
+  });
   const resourceId = randomUUID();
   const input = { actorKey: userId, routeKey: "test.application.create", key: "first", payload: { x: 1, y: 2 } };
   const authorize = vi.fn(async () => {});

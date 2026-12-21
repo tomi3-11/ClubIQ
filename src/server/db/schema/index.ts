@@ -2,6 +2,10 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { check, index, integer, jsonb, pgEnum, pgTable, primaryKey, timestamp, unique, uuid, varchar } from "drizzle-orm/pg-core";
 
+import { users } from "./identity";
+export * from "./identity";
+export * from "./members";
+
 type JsonScalar = string | number | boolean | null;
 export type AuditMetadata = Record<string, JsonScalar>;
 export type JobPayload = Record<string, JsonScalar>;
@@ -11,7 +15,7 @@ const instant = (name: string) => timestamp(name, { withTimezone: true });
 
 export const auditEvents = pgTable("audit_events", {
   id: uuid("id").primaryKey().$defaultFn(randomUUID),
-  actorUserId: uuid("actor_user_id"),
+  actorUserId: uuid("actor_user_id").references(() => users.id, { onDelete: "restrict" }),
   action: varchar("action", { length: 80 }).notNull(),
   resourceType: varchar("resource_type", { length: 64 }).notNull(),
   resourceId: uuid("resource_id").notNull(),

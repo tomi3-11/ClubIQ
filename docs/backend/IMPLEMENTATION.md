@@ -5,7 +5,7 @@ This is the handoff document for coding agents and maintainers. Record actual im
 | Phase | Status | Commit / PR | Migrations | Tests | Notes / blockers |
 |---|---|---|---|---|---|
 | 01 Foundation | Implemented and verified locally | `neil/overhaul/base` | `0000_foundation` | 11 unit, 7 PostgreSQL integration, 3 HTTP, 1 runtime-config smoke check | Vercel and Neon staging verification pending |
-| 02 Identity/members | Not started | — | — | — | |
+| 02 Identity/members | Implemented and verified locally | `neil/overhaul/base` | `0001_identity`, `0002_members` | 15 unit, 14 PostgreSQL integration, 7 HTTP, standalone Docker build | Live provider smoke tests pending |
 | 03 Admissions | Not started | — | — | — | |
 | 04 Roadmaps/sessions | Not started | — | — | — | |
 | 05 Reports/files | Not started | — | — | — | |
@@ -22,7 +22,9 @@ This is the handoff document for coding agents and maintainers. Record actual im
 - Shared services provide response envelopes, validation, same-origin checks, policy readers, transactional audit and idempotency, persistent rate limits, and leased outbox dispatch. Policy readers deny access by default and need the current identity, membership and cohort repositories before use by product routes.
 - `npm ci`, `npm run lint`, `npm run typecheck`, `npm run db:check`, `npm run db:generate` and `npm run build` passed. The generator found no schema drift and `npm audit` reported zero known vulnerabilities. `npm test` passed 11 tests, `npm run test:integration` passed 7 against PostgreSQL 17, and `npm run test:api` passed 3 against the standalone Docker app. A separate container without runtime configuration returned public liveness and failed closed on the protected route.
 - Staging verification needs a Vercel project and canonical `APP_URL` and a fresh Neon staging database with pooled runtime and direct schema setup URLs. Testing the jobs endpoint also requires a generated `CRON_SECRET` or `JOBS_SECRET`. The GitHub workflow is checked in and its commands passed locally. A hosted workflow run, fresh Neon schema setup and Vercel schedule invocation are pending.
-- Phase 02a adds Auth.js, verified personal-email identity, Google/GitHub OAuth and Resend sign-in.
+- Phase 02a. Auth.js uses the Drizzle adapter and database sessions. Mocked provider callbacks cover Google OIDC, GitHub’s verified primary email, one-use Resend links, and disabled OAuth linking. The schema now references users from audit events.
+- Phase 02b. Live routes cover own profile, member directory, role and status mutations, invitations, and audit listing. PostgreSQL serializes leadership transitions and revokes suspended or removed members’ sessions. The first-leader CLI accepts the UUID of an already verified identity.
+- Phase 02c. Resend uses shared UTC budgets with a reserved sign-in allowance. Invitation jobs encrypt the token in the delivery record, retry with a stable provider key, and record messages that need reconciliation. The app sends auth links synchronously with rate limits. Live Google, GitHub and Resend credentials still need staging smoke tests. Invite URLs target the paused `/invite/accept` frontend path.
 
 ## Decision log
 
@@ -32,6 +34,8 @@ Keep concise entries for deviations from the specification, with date, reason an
 - 2026-12-21. The initial migration stores the nullable audit actor as a UUID and indexes it. Phase 02 will attach the foreign key when the Auth.js identity table exists.
 - 2026-12-21. The jobs endpoint accepts either Vercel's `CRON_SECRET` or a standalone `JOBS_SECRET`. Scheduling cadence is a staging decision once handlers are registered and recovery requirements can be measured.
 - 2026-12-21. The overhaul branch contains the monolith and its tooling. The new deployment starts with an empty database and creates all user and club records from scratch.
+
+- 2026-12-21. OAuth sign-in establishes a database session. A newly verified Resend link supplies the recent proof for sensitive operations. Explicit OAuth account linking is excluded from V1. An existing user can authenticate with the original provider or a verified link to the address on the account.
 
 ## Pending decisions before production
 

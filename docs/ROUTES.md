@@ -128,9 +128,9 @@ All paths in this catalogue are full URLs relative to the application origin. **
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET/POST | `/api/auth/[...nextauth]` | Auth.js session, sign-in, sign-out and magic-link workflow in Phase 02. |
-| GET | `/api/auth/callback/google` | Google OAuth callback through the Auth.js handler. |
-| GET | `/api/auth/callback/github` | GitHub OAuth callback through the Auth.js handler. |
+| GET/POST | `/api/auth/[...nextauth]` | Auth.js session, sign-in, sign-out and magic-link workflow. **Live** with configured providers. |
+| GET | `/api/auth/callback/google` | Google OAuth callback through the Auth.js handler. **Live** |
+| GET | `/api/auth/callback/github` | GitHub OAuth callback through the Auth.js handler. **Live** |
 
 ### 01 · Foundation
 
@@ -139,7 +139,7 @@ All paths in this catalogue are full URLs relative to the application origin. **
 | Method | Path | Access |
 | --- | --- | --- |
 | GET | `/api/v1/health` | P · **Live** |
-| GET | `/api/v1/admin/audit-events` | L |
+| GET | `/api/v1/admin/audit-events` | L · **Live** |
 | POST | `/api/v1/internal/jobs/drain` | S · **Live** |
 
 ### 02 · Identity and membership
@@ -148,16 +148,16 @@ All paths in this catalogue are full URLs relative to the application origin. **
 
 | Method | Path | Access |
 | --- | --- | --- |
-| GET | `/api/v1/me` | U |
-| PATCH | `/api/v1/me` | U |
-| GET | `/api/v1/members` | M |
-| GET | `/api/v1/members/:userId` | M |
-| POST | `/api/v1/admin/member-invites` | L |
-| GET | `/api/v1/admin/member-invites` | L |
-| POST | `/api/v1/admin/member-invites/:id/revoke` | L |
-| POST | `/api/v1/member-invites/accept` | U |
-| PATCH | `/api/v1/admin/members/:userId/role` | L |
-| PATCH | `/api/v1/admin/members/:userId/status` | L |
+| GET | `/api/v1/me` | U · **Live** |
+| PATCH | `/api/v1/me` | U · **Live** |
+| GET | `/api/v1/members` | M · **Live** |
+| GET | `/api/v1/members/:userId` | M · **Live** |
+| POST | `/api/v1/admin/member-invites` | L · **Live** |
+| GET | `/api/v1/admin/member-invites` | L · **Live** |
+| POST | `/api/v1/admin/member-invites/:id/revoke` | L · **Live** |
+| POST | `/api/v1/member-invites/accept` | U · **Live** |
+| PATCH | `/api/v1/admin/members/:userId/role` | L · **Live** |
+| PATCH | `/api/v1/admin/members/:userId/status` | L · **Live** |
 
 ### 03 · Admissions and enrolments
 

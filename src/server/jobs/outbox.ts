@@ -48,14 +48,15 @@ export async function expireExhaustedJobs(database: Database) {
   return result.rowCount ?? 0;
 }
 
-export async function claimJob(database: Database, kinds: readonly string[]): Promise<JobClaim | undefined> {
+export async function claimJob(database: Database, kinds: readonly string[], dedupeKey?: string): Promise<JobClaim | undefined> {
   if (kinds.length === 0) return undefined;
   const kindsSql = sql.join(kinds.map((kind) => sql`${kind}`), sql`, `);
   const leaseToken = randomUUID();
   const { rows: [job] } = await database.execute<JobClaim>(sql`
     WITH candidate AS (
       SELECT id FROM ${outboxJobs}
-      WHERE kind IN (${kindsSql}) AND attempts < max_attempts AND (
+      WHERE kind IN (${kindsSql}) ${dedupeKey ? sql`and dedupe_key = ${dedupeKey}` : sql.empty()}
+        AND attempts < max_attempts AND (
         (status = 'PENDING' AND available_at <= statement_timestamp())
         OR (status = 'RUNNING' AND lease_until <= statement_timestamp())
       )
@@ -73,13 +74,26 @@ export async function claimJob(database: Database, kinds: readonly string[]): Pr
   return job;
 }
 
-function currentLease(job: JobClaim) {
+export function currentLease(job: JobClaim) {
   return and(
     eq(outboxJobs.id, job.id),
     eq(outboxJobs.status, "RUNNING"),
     eq(outboxJobs.leaseToken, job.leaseToken),
     gt(outboxJobs.leaseUntil, sql`clock_timestamp()`),
   );
+}
+
+export async function deferJob(database: Database, job: JobClaim, until: Date) {
+  const result = await database.update(outboxJobs).set({
+    status: "PENDING",
+    attempts: sql`${outboxJobs.attempts} - 1`,
+    availableAt: until,
+    leaseUntil: null,
+    leaseToken: null,
+    lastErrorCode: null,
+    updatedAt: sql`statement_timestamp()`,
+  }).where(currentLease(job));
+  return result.rowCount === 1;
 }
 
 export async function succeedJob(database: Database, job: JobClaim) {

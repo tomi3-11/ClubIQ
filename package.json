@@ -18,9 +18,12 @@
     "test": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
     "test:api": "node --test tests/api/*.test.mjs",
-    "test:ui": "playwright test"
+    "test:ui": "playwright test",
+    "db:bootstrap-leader": "node --conditions=react-server --import tsx scripts/bootstrap-leader.ts"
   },
   "dependencies": {
+    "@auth/core": "0.41.3",
+    "@auth/drizzle-adapter": "1.11.3",
     "@fontsource-variable/inter": "5.3.2",
     "@fontsource-variable/space-grotesk": "5.3.1",
     "@next/env": "16.5.3",
@@ -35,6 +38,7 @@
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "resend": "6.50.0",
     "server-only": "0.0.1",
     "zod": "4.6.7"
   },

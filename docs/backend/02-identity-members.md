@@ -65,6 +65,8 @@ Product routes below relative to /api/v1; GET/POST /api/auth/* are Auth.js-contr
 | PATCH | /admin/members/:userId/role | L | role, version; audit + last-leader rule |
 | PATCH | /admin/members/:userId/status | L | status, version; audit + revoke sessions if needed |
 
+The backend uses a newly verified Resend link for step-up. OAuth grants establish the identity session, and a provider’s existing SSO session alone does not count as fresh proof. OAuth account linking is disabled in V1. Sign in using the original provider or request a magic link to the identity's existing canonical personal address. A repeat sign-in does not change the stored address.
+
 Normal members have no route for viewing another member's email, scores or applications. Invite links point to an app-controlled accept path and must not expose token to analytics/referrers.
 
 ## Acceptance criteria

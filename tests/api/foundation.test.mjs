@@ -52,5 +52,5 @@ test("the drain only accepts POST and does not dispatch caller-selected payloads
   assert.deepEqual(await response.json(), {
     data: { claimed: 0, succeeded: 0, retrying: 0, failed: 0, leaseLost: 0 },
   });
-  assert.equal((await get("/api/v1/admin/audit-events", { headers })).status, 404);
+  assert.equal((await get("/api/v1/admin/audit-events", { headers })).status, 401);
 });

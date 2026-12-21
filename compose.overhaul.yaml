@@ -34,6 +34,13 @@ services:
     environment: &app-environment
       APP_URL: http://localhost:${CLUBIQ_APP_PORT:-3000}
       DATABASE_URL: postgresql://clubiq:clubiq-local-only@db:5432/clubiq
+      AUTH_SECRET: ${CLUBIQ_LOCAL_AUTH_SECRET:-clubiq-local-only-auth-secret-000000000}
+      AUTH_GOOGLE_ID: ${AUTH_GOOGLE_ID:-}
+      AUTH_GOOGLE_SECRET: ${AUTH_GOOGLE_SECRET:-}
+      AUTH_GITHUB_ID: ${AUTH_GITHUB_ID:-}
+      AUTH_GITHUB_SECRET: ${AUTH_GITHUB_SECRET:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
       JOBS_SECRET: ${CLUBIQ_LOCAL_JOBS_SECRET:-clubiq-local-only-jobs-secret-000000000}
     ports:
       - "127.0.0.1:${CLUBIQ_APP_PORT:-3000}:3000"
