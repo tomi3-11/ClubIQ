@@ -31,7 +31,7 @@ services:
     build:
       context: .
       target: runtime
-    environment:
+    environment: &app-environment
       APP_URL: http://localhost:${CLUBIQ_APP_PORT:-3000}
       DATABASE_URL: postgresql://clubiq:clubiq-local-only@db:5432/clubiq
       JOBS_SECRET: ${CLUBIQ_LOCAL_JOBS_SECRET:-clubiq-local-only-jobs-secret-000000000}
@@ -45,6 +45,25 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+
+  preview:
+    profiles: [preview]
+    build:
+      context: .
+      target: preview
+    environment:
+      <<: *app-environment
+      APP_URL: http://localhost:${CLUBIQ_PREVIEW_PORT:-3100}
+    ports:
+      - "127.0.0.1:${CLUBIQ_PREVIEW_PORT:-3100}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/design-system').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 4s
+      timeout: 10s
+      retries: 15
 
 volumes:
   postgres-data:

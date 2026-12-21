@@ -13,10 +13,17 @@ COPY src/server/db/migrate.ts ./src/server/db/migrate.ts
 USER node
 CMD ["npm", "run", "db:migrate"]
 
-FROM dependencies AS build
+FROM dependencies AS source
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY next.config.ts tsconfig.json ./
 COPY src ./src
+
+FROM source AS preview
+RUN chown node:node /app
+USER node
+CMD ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
+
+FROM source AS build
 RUN npm run build
 
 FROM base AS runtime

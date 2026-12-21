@@ -18,6 +18,14 @@ docker compose -f compose.overhaul.yaml down
 
 The first command reapplies any pending migrations. The second stops the local stack and keeps its database volume. Override the ports with `CLUBIQ_APP_PORT` and `CLUBIQ_DB_PORT` if needed. Compose's built-in credentials are for this local stack.
 
+To run the frontend design gallery in Docker alongside the production-mode app, enable the development preview profile.
+
+```sh
+docker compose -f compose.overhaul.yaml --profile preview up --build --wait
+```
+
+Open `http://localhost:3100/design-system`. The preview uses the local Compose database. Set `CLUBIQ_PREVIEW_PORT` if port 3100 is occupied. Include `--profile preview` when bringing down both services.
+
 ## Run the checks
 
 With Compose running, use the following commands.
