@@ -13,9 +13,10 @@ export function rateLimitIpKey(ip: string, secret: string) {
 
 export async function consumeRateLimit(
   database: Database | Transaction,
-  { bucketKey, limit, windowSeconds }: { bucketKey: string; limit: number; windowSeconds: number },
+  { bucketKey, limit, windowSeconds, cost = 1 }: { bucketKey: string; limit: number; windowSeconds: number; cost?: number },
 ) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2_147_483_647 ||
+      !Number.isSafeInteger(cost) || cost < 1 || cost > 2_147_483_647 ||
       !Number.isSafeInteger(windowSeconds) || windowSeconds < 1 || windowSeconds > 31 * 86_400) {
     throw new Error("Invalid rate limit configuration.");
   }
@@ -26,9 +27,9 @@ export async function consumeRateLimit(
       SELECT date_bin(make_interval(secs => ${windowSeconds}), statement_timestamp(), timestamptz '1970-01-01') AS start_at
     ), consumed AS (
       INSERT INTO ${table} (bucket_key, window_start, count, expires_at)
-      SELECT ${bucketKey}, start_at, 1, start_at + make_interval(secs => ${windowSeconds}) FROM bucket
-      ON CONFLICT (bucket_key, window_start) DO UPDATE SET count = ${table.count} + 1
-      WHERE ${table.count} < ${limit}
+      SELECT ${bucketKey}, start_at, ${cost}, start_at + make_interval(secs => ${windowSeconds}) FROM bucket WHERE ${cost}::int <= ${limit}::int
+      ON CONFLICT (bucket_key, window_start) DO UPDATE SET count = ${table.count} + ${cost}
+      WHERE ${table.count} <= ${limit}::int - ${cost}::int
       RETURNING count
     )
     SELECT consumed.count, greatest(1, ceil(extract(epoch FROM (

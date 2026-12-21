@@ -10,7 +10,7 @@ This is the handoff document for coding agents and maintainers. Record actual im
 | 04 Roadmaps/sessions | Implemented and verified locally | `neil/overhaul/base` | `0004_curriculum` | 15 unit, 24 PostgreSQL integration, 9 HTTP, standalone Docker build | CDN tuning pending staging |
 | 05 Reports/files | Implemented and verified locally | `neil/overhaul/base` | `0005_reporting` | 15 unit, 29 PostgreSQL integration, 10 HTTP, standalone Docker build | Private Blob and approved scanner still need staging verification |
 | 06 Assignments | Implemented and verified locally | `neil/overhaul/base` | `0006_assignments` | 15 unit, 34 PostgreSQL integration, 11 HTTP, standalone Docker build | CODE publication and final grading depend on Phase 07 |
-| 07 Evaluation | Not started | — | — | — | |
+| 07 Evaluation | Implemented and verified with mocked provider | `neil/overhaul/base` | `0007_evaluation` | 15 unit, 39 PostgreSQL integration, 12 HTTP, standalone Docker build | Managed evaluator, real isolation tests, and runtime calibration pending |
 | 08 Partners/contracts | Not started | — | — | — | |
 | 09 Release | Not started | — | — | — | |
 
@@ -41,6 +41,10 @@ This is the handoff document for coding agents and maintainers. Record actual im
 
 - Phase 06a. `0006_assignments` binds assignments to actual cohort sessions. Leader publication freezes a revision and checks the release schedule. Students see only released assignments on published sessions. CODE publication remains gated until the evaluator is configured.
 - Phase 06b–06c. Students own their private attempts, attach scanned PDFs allocated to that draft, and finalize once per idempotency key. Later revisions require explicit draft refresh. Leader reviews preserve immutable grading events, and progress reports expose applicable work and actual results.
+
+- Phase 07a–07c. Revision test cases freeze with publication. Practice runs use samples or custom stdin, and finalized work queues the complete suite with an immutable source snapshot. Leased workers dispatch cases and poll the existing provider token. Owner refresh can advance a bounded batch for that evaluation.
+- Phase 07 scoring separates system errors from student verdicts. Late results and repeated finalization preserve attempt counts. Provider timeouts during dispatch fail without submitting duplicate work. A leader can explicitly retry a failed final evaluation. Hidden inputs, outputs and tokens stay out of product DTOs.
+- The Judge0-compatible adapter is gated on environment configuration and verified isolation. CI uses a mocked transport. The approved provider, credentials, language IDs, actual limits and scheduler cadence still need staging validation.
 
 ## Decision log
 

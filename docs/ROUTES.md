@@ -263,13 +263,13 @@ All paths in this catalogue are full URLs relative to the application origin. **
 
 | Method | Path | Access |
 | --- | --- | --- |
-| GET | `/api/v1/admin/assignment-revisions/:id/test-cases` | L |
-| PUT | `/api/v1/admin/assignment-revisions/:id/test-cases` | L |
-| POST | `/api/v1/submissions/:id/runs` | C-active-own |
-| GET | `/api/v1/evaluations/:id` | C-own/L |
-| POST | `/api/v1/evaluations/:id/refresh` | C-active-own/L |
-| GET | `/api/v1/submissions/:id/evaluations` | C-own/L |
-| POST | `/api/v1/admin/submissions/:id/retry-evaluation` | L |
+| GET | `/api/v1/admin/assignment-revisions/:id/test-cases` | L · **Live** |
+| PUT | `/api/v1/admin/assignment-revisions/:id/test-cases` | L · **Live** |
+| POST | `/api/v1/submissions/:id/runs` | C-active-own · **Live** |
+| GET | `/api/v1/evaluations/:id` | C-own/L · **Live** |
+| POST | `/api/v1/evaluations/:id/refresh` | C-active-own/L · **Live** |
+| GET | `/api/v1/submissions/:id/evaluations` | C-own/L · **Live** |
+| POST | `/api/v1/admin/submissions/:id/retry-evaluation` | L · **Live** |
 
 Evaluation jobs use the shared scheduler route from Phase 01.
 

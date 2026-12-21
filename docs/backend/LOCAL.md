@@ -59,6 +59,10 @@ Uploads stay disabled until `FILE_UPLOADS_ENABLED=true`, `BLOB_READ_WRITE_TOKEN`
 
 PDF rendering uses the bundled Noto Sans font. The HTTP checks verify that the standalone image includes it and can render a report. [Vercel private Blob documentation](https://vercel.com/docs/vercel-blob/private-storage)
 
+## Code evaluation
+
+The Judge0-compatible adapter sends bounded requests to the configured private service and polls for results. Configure the allowlisted host, API credential and language IDs in the staging environment, then verify the worker’s isolation and runtime limits before enabling CODE publication. Use the checked-in PostgreSQL tests for deterministic runs with a mocked provider. [Judge0 API documentation](https://ce.judge0.com/docs)
+
 ## Staging on Vercel
 
 - Use the repository root as the project's Root Directory and the Next.js preset. Set `APP_URL` to the canonical HTTPS staging origin.
