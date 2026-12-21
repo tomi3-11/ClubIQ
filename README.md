@@ -16,6 +16,8 @@ The migration service applies the checked-in SQL before the application starts. 
 ## Project resources
 
 - [Backend specification](docs/backend/README.md)
-- [Implementation status](docs/backend/IMPLEMENTATION.md)
+- [Frontend specification](docs/frontend/README.md)
+- [Backend implementation status](docs/backend/IMPLEMENTATION.md)
+- [Frontend implementation status and local gallery](docs/frontend/IMPLEMENTATION.md)
 - [Contributing to ClubIQ](CONTRIBUTING.md)
 - [MIT license](LICENSE)

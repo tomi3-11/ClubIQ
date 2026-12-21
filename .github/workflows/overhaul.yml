@@ -33,6 +33,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run db:check
       - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ui
       - run: docker compose -f compose.overhaul.yaml up --build --wait --wait-timeout 120
       - run: npm run test:integration
       - run: npm run test:api

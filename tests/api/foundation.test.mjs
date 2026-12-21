@@ -8,6 +8,12 @@ assert(url && secret, "Set TEST_APP_URL and TEST_JOBS_SECRET to the isolated tes
 const get = (path, init) => fetch(new URL(path, url), { ...init, signal: AbortSignal.timeout(10_000) });
 const drain = "/api/v1/internal/jobs/drain";
 
+test("the production server excludes the design gallery", async () => {
+  const response = await get("/design-system");
+  assert.equal(response.status, 404);
+  assert.doesNotMatch(await response.text(), /Example curriculum entries/);
+});
+
 test("public liveness sends only status and a request ID", async () => {
   const response = await get("/api/v1/health");
   assert.equal(response.status, 200);

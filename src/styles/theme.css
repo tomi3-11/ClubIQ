@@ -1,0 +1,98 @@
+:root {
+  color-scheme: light;
+  --canvas: #f8fbf5;
+  --surface: #ffffff;
+  --surface-subtle: #eaf1e8;
+  --surface-raised: #f0f4ee;
+  --ink: #183c30;
+  --primary: #184d3b;
+  --primary-hover: #123f30;
+  --on-primary: #f8fbf5;
+  --inverse-muted: #d5e2d9;
+  --accent: #d5f26b;
+  --accent-hover: #c5e75b;
+  --on-accent: #183c30;
+  --muted: #53645c;
+  --border: #d2dcd2;
+  --control-border: #778c7d;
+  --focus: #206b52;
+  --focus-ring: var(--focus);
+  --success: #216442;
+  --success-bg: #e4f4e8;
+  --warning: #795016;
+  --warning-bg: #fff1d4;
+  --danger: #9a302c;
+  --danger-bg: #fbe9e7;
+  --info: #315779;
+  --info-bg: #e8f1f9;
+  --neutral: #53645c;
+  --neutral-bg: #eaf1e8;
+  --font-display: "Space Grotesk Variable", "Trebuchet MS", sans-serif;
+  --font-body: "Inter Variable", system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+  --space-30: 7.5rem;
+  --radius-control: 0.5rem;
+  --radius-panel: 0.75rem;
+  --radius-card: 1rem;
+  --radius-editorial: 1.25rem;
+  --radius-pill: 999px;
+  --public-width: 75rem;
+  --hero-width: 82.5rem;
+  --workspace-width: 90rem;
+  --reader-width: min(70ch, 47.5rem);
+  --sidebar-width: 15.5rem;
+  --topbar-height: 4rem;
+  --public-gutter: var(--space-6);
+  --workspace-gutter: var(--space-4);
+  --section-gap: var(--space-12);
+  --target: 2.75rem;
+  --text-compact: 0.875rem;
+  --text-meta: 0.8125rem;
+  --text-mono: 0.75rem;
+  --public-display: clamp(2.375rem, 5.2vw, 5rem);
+  --public-heading: clamp(1.75rem, 3.5vw, 3.25rem);
+  --workspace-heading: clamp(1.625rem, 2.5vw, 2.25rem);
+  --section-heading: clamp(1.25rem, 1.8vw, 1.625rem);
+  --card-heading: clamp(1.0625rem, 1.5vw, 1.3125rem);
+  --transition-fast: 160ms ease;
+  --transition-expand: 240ms ease;
+  --overlay: rgb(24 60 48 / 40%);
+  --overlay-shadow: 0 1rem 3rem rgb(24 60 48 / 16%);
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --public-gutter: var(--space-10);
+    --workspace-gutter: var(--space-6);
+    --section-gap: var(--space-16);
+  }
+}
+
+@media (min-width: 64rem) {
+  :root { --section-gap: var(--space-20); }
+}
+
+@media (min-width: 80rem) {
+  :root {
+    --public-gutter: var(--space-16);
+    --workspace-gutter: var(--space-8);
+  }
+}
+
+.surface-inverse {
+  --focus-ring: var(--accent);
+  background: var(--primary);
+  color: var(--on-primary);
+}

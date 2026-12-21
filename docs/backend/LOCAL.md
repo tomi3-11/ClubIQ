@@ -33,7 +33,7 @@ TEST_APP_URL=http://127.0.0.1:3000 TEST_JOBS_SECRET=clubiq-local-only-jobs-secre
 npm run build
 ```
 
-The integration suite requires a test PostgreSQL role with `CREATEDB`. It creates a disposable database, exercises fresh and repeated migrations, then drops the database it created. The HTTP suite requires a running application with a migrated database.
+The integration suite requires a test PostgreSQL role with `CREATEDB`. It creates a disposable database, exercises fresh and repeated migrations, then drops the database it created. The HTTP suite targets a production-mode application with a migrated database, as started by Compose.
 
 For a host development server, start just the `db` Compose service, use [the environment template](../../.env.example) to set `APP_URL`, the local PostgreSQL URLs, and `JOBS_SECRET` in `.env.local`, then run `npm run db:migrate` and `npm run dev`. Use the loopback database address from the integration example for both URLs locally. Stop the Compose app first if you want to reuse port 3000.
 
