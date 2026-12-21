@@ -8,13 +8,24 @@ assert(url && secret, "Set TEST_APP_URL and TEST_JOBS_SECRET to the isolated tes
 const get = (path, init) => fetch(new URL(path, url), { ...init, signal: AbortSignal.timeout(10_000) });
 const drain = "/api/v1/internal/jobs/drain";
 
-test("the root serves a ClubIQ landing page with a working health link", async () => {
+test("the root serves a ClubIQ landing page with links to the public catalogues", async () => {
   const response = await get("/");
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type"), /text\/html/);
   const page = await response.text();
   assert.match(page, /<h1[^>]*>ClubIQ<\/h1>/);
-  assert.match(page, /href="\/api\/v1\/health"/);
+  assert.match(page, /href="\/roadmaps"/);
+  assert.match(page, /href="\/cohorts"/);
+});
+
+test("public catalogue routes render for anonymous visitors", async () => {
+  for (const [path, title] of [["/roadmaps", "Roadmaps"], ["/cohorts", "Cohorts"]]) {
+    const response = await get(path);
+    assert.equal(response.status, 200, path);
+    const page = await response.text();
+    assert.match(page, new RegExp(`<h1[^>]*>${title}</h1>`));
+    assert.doesNotMatch(page, /Listings unavailable/);
+  }
 });
 
 test("the production server excludes the design gallery", async () => {

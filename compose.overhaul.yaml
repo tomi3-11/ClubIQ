@@ -42,6 +42,7 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
       PRIVACY_NOTICE_VERSION: ${PRIVACY_NOTICE_VERSION:-}
+      PRIVACY_NOTICE_TEXT: ${PRIVACY_NOTICE_TEXT:-}
       JOBS_SECRET: ${CLUBIQ_LOCAL_JOBS_SECRET:-clubiq-local-only-jobs-secret-000000000}
     ports:
       - "127.0.0.1:${CLUBIQ_APP_PORT:-3000}:3000"
@@ -68,7 +69,7 @@ services:
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/design-system').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 4s
       timeout: 10s
       retries: 15

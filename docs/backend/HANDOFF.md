@@ -1,12 +1,12 @@
 # ClubIQ backend handoff
 
-Phases 01–08 are implemented and verified locally. Phase 09 has local release checks and a migration workflow. Hosted acceptance remains pending. Frontend work is paused.
+Phases 01–08 are implemented and verified locally. Phase 09 has local release checks and a migration workflow. Hosted acceptance remains pending. See the [frontend implementation log](../frontend/IMPLEMENTATION.md) for public pages and active frontend work.
 
 ## Backend status
 
 The implementation is on `neil/overhaul/base`. [The implementation log](IMPLEMENTATION.md) records migrations and verification by phase. [The route catalogue](../ROUTES.md) lists the implemented product APIs. [The local guide](LOCAL.md) covers Docker, first-leader bootstrap, and provider configuration.
 
-The checked-in migrations from `0000_foundation` through `0008_partnerships` initialize a fresh PostgreSQL database. The rollout creates accounts and club data through the new app. Google, GitHub, Resend, Blob and evaluator transport paths have deterministic local verification where applicable. The local stack serves the standalone app on port 3000 and PostgreSQL on port 5434. The development gallery remains on port 3100.
+The checked-in migrations from `0000_foundation` through `0008_partnerships` initialize a fresh PostgreSQL database. The rollout creates accounts and club data through the new app. Google, GitHub, Resend, Blob and evaluator transport paths have deterministic local verification where applicable. The local stack serves the standalone app on port 3000 and PostgreSQL on port 5434. The development preview serves the frontend on port 3100.
 
 The staged public catalogue and navigation work, its staged tests and docs, and the untracked reference screenshots were carried forward separately from backend commits.
 

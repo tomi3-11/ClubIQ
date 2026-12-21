@@ -25,14 +25,15 @@ const issues: Record<string, string> = {
 };
 const issuePath = "/api/auth/issue";
 const fallback = "/";
-const returnPath = /^(?:\/|\/me|\/roadmaps(?:\/[a-z0-9-]+)?|\/cohorts(?:\/[a-z0-9-]+)?|\/register\/[a-z0-9-]+|\/invite\/accept|\/account(?:\/profile|\/applications)?|\/app|\/admin|\/api\/auth\/issue)$/;
+const returnPath = /^(?:\/|\/me|\/roadmaps(?:\/[a-z0-9-]+)?|\/cohorts(?:\/[a-z0-9-]+)?|\/register\/[a-z0-9-]+|\/invite\/accept|\/account(?:\/profile|\/applications(?:\/[a-f0-9-]{36})?)?|\/app|\/admin|\/api\/auth\/issue)$/;
 
 export function safeAuthRedirect(url: string, baseUrl: string) {
   if (url.includes("\\") || url.startsWith("//") || /[\p{Cc}\s]/u.test(url)) return baseUrl + fallback;
   try {
     const target = new URL(url, baseUrl);
-    return target.origin === baseUrl && !target.username && !target.password && returnPath.test(target.pathname)
-      ? target.href : baseUrl + fallback;
+    if (target.origin !== baseUrl || target.username || target.password || !returnPath.test(target.pathname)) return baseUrl + fallback;
+    if (target.pathname === "/invite/accept") return target.origin + target.pathname;
+    return target.href;
   } catch {
     return baseUrl + fallback;
   }
@@ -61,6 +62,12 @@ export async function handleAuth(request: Request, db: Database, origin: string,
   }
   if (path === issuePath && request.method === "GET") {
     const reason = url.searchParams.get("reason") ?? "";
+    if (headers.get("accept")?.includes("text/html")) {
+      const query = new URLSearchParams({ reason: Object.hasOwn(issues, reason) ? reason : "email" });
+      return new Response(null, { status: 303, headers: {
+        Location: `${origin}/auth/error?${query}`, "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer",
+      } });
+    }
     return Response.json({ error: { code: "SIGN_IN_REJECTED", message: Object.hasOwn(issues, reason) ? issues[reason] : issues.email } },
       { status: 403, headers: { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" } });
   }
@@ -76,6 +83,7 @@ export async function handleAuth(request: Request, db: Database, origin: string,
     useSecureCookies: cookie.options.secure,
     cookies: { sessionToken: cookie },
     adapter,
+    pages: { signIn: "/sign-in", error: "/auth/error" },
     session: { strategy: "database", maxAge: config.sessionSeconds, updateAge: config.sessionSeconds },
     logger: {
       error(error) { console.error(JSON.stringify({ event: "auth_error", code: error.name })); },

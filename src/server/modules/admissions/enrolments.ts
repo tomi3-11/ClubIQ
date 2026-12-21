@@ -32,11 +32,12 @@ function adminEnrolment(row: Enrolment, user: User) {
     approvedApplicationId: row.approvedApplicationId, createdByUserId: row.createdByUserId, note: row.leaderNote };
 }
 
-export async function ownEnrolments(db: Database | Transaction, userId: string, filter: PageFilter & { eligibleOnly?: boolean }) {
+export async function ownEnrolments(db: Database | Transaction, userId: string, filter: PageFilter & { eligibleOnly?: boolean; cohortSlug?: string }) {
   const t = cohortEnrolments;
   const rows = await db.select({ id: t.id, cursorTime: cursorTime(t.enrolledAt), row: t, cohort: cohorts }).from(t)
     .innerJoin(cohorts, eq(cohorts.id, t.cohortId)).where(and(
       eq(t.userId, userId), filter.eligibleOnly ? inArray(t.status, ["ACTIVE", "COMPLETED"]) : undefined,
+      filter.cohortSlug ? eq(cohorts.slug, filter.cohortSlug) : undefined,
       beforeCursor(t.enrolledAt, t.id, filter.after),
     )).orderBy(desc(t.enrolledAt), desc(t.id)).limit(filter.limit + 1);
   const { page, nextCursor } = timePage(rows, filter.limit);

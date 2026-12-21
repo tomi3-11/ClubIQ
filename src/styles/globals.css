@@ -1,5 +1,25 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source("../");
 @import "./theme.css";
 @import "./components.css";
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-ink: var(--ink);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-muted: var(--muted);
+  --color-inverse-muted: var(--inverse-muted);
+  --color-border: var(--border);
+  --color-surface: var(--surface);
+  --color-sage: var(--surface-subtle);
+  --container-public: var(--public-width);
+  --container-hero: var(--hero-width);
+  --spacing-page: var(--public-gutter);
+  --spacing-section: var(--section-gap);
+  --radius-editorial-card: var(--radius-editorial);
+}
 
 *, *::before, *::after { box-sizing: border-box; }
 

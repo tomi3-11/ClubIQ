@@ -37,14 +37,19 @@ function details(row: Application, cohort: typeof cohorts.$inferSelect, leader: 
 }
 
 export function requireNotice(input?: string) {
-  const expected = process.env.PRIVACY_NOTICE_VERSION?.trim();
-  if (!expected || expected.length > 80) throw new ApiError("UNAVAILABLE", "The privacy notice is temporarily unavailable.");
+  const expected = privacyNoticeVersion();
+  if (!expected) throw new ApiError("UNAVAILABLE", "The privacy notice is temporarily unavailable.");
   if (input !== expected) throw new ApiError("VALIDATION_ERROR", "Accept the current privacy notice before submitting.");
+}
+
+export function privacyNoticeVersion() {
+  const version = process.env.PRIVACY_NOTICE_VERSION?.trim();
+  return version && version.length <= 80 ? version : undefined;
 }
 
 export async function browseApplications(
   db: Database | Transaction, scope: Scope,
-  filter: PageFilter & Omit<z.output<typeof applicationQuery>, "cursor"> & { search?: string },
+  filter: PageFilter & Omit<z.output<typeof applicationQuery>, "cursor"> & { search?: string; cohortId?: string },
 ) {
   const leader = "cohortId" in scope;
   if (leader) {
@@ -56,6 +61,7 @@ export async function browseApplications(
   const rows = await db.select({ id: t.id, cursorTime: cursorTime(t.submittedAt), row: t, cohort: cohorts }).from(t)
     .innerJoin(cohorts, eq(cohorts.id, t.cohortId)).where(and(
       leader ? eq(t.cohortId, scope.cohortId) : eq(t.userId, scope.userId),
+      !leader && filter.cohortId ? eq(t.cohortId, filter.cohortId) : undefined,
       filter.status ? eq(t.status, filter.status) : undefined,
       leader && search ? or(ilike(t.fullName, search), ilike(t.emailSnapshot, search), ilike(t.programmeOfStudy, search)) : undefined,
       beforeCursor(t.submittedAt, t.id, filter.after),

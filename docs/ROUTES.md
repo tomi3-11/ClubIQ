@@ -2,18 +2,20 @@
 
 ClubIQ serves pages and APIs from the same Next.js app. Browser routes use paths such as `/roadmaps/[slug]`. The corresponding API routes use `/api/v1`, such as `GET /api/v1/public/roadmaps/:slug`. Auth.js owns `/api/auth/*`. Query strings in page examples select context within the same page.
 
-The first table lists the routes implemented today. The mapping and API catalogue below describe the planned product. The domain data is still pending.
+The first table lists the routes implemented today. The mapping and API catalogue below describe the planned product and its data dependencies.
 
 ## Running locally
 
 | Layer | Route | Use |
 | --- | --- | --- |
-| Frontend | [`GET /`](http://localhost:3000/) | ClubIQ landing page. Its health link opens `GET /api/v1/health`. |
-| Frontend, Docker preview profile | [`GET /design-system`](http://localhost:3100/design-system) | Development gallery with local fixtures. |
+| Frontend | [`GET /`](http://localhost:3000/) | ClubIQ landing page with previews of published roadmaps and open cohort registration. |
+| Frontend | [`GET /roadmaps`](http://localhost:3000/roadmaps) | Published roadmap catalogue. |
+| Frontend | [`GET /cohorts`](http://localhost:3000/cohorts) | Published cohorts with an open-registration filter. |
+| Frontend | `GET /roadmaps/[slug]` | Published roadmap with expandable weeks and resource links. |
 | Backend | [`GET /api/v1/health`](http://localhost:3000/api/v1/health) | Public liveness. |
 | Backend | `POST /api/v1/internal/jobs/drain` | Scheduler-only job dispatch, authenticated with a bearer secret. |
 
-The preview runs the same app on port 3100, so it also serves the landing page and API routes. Use port 3000 to check production-mode behavior.
+The development preview serves the same app on port 3100. Use port 3000 to check production-mode behavior.
 
 ## Frontend pages and their planned APIs
 
@@ -23,10 +25,10 @@ API paths in the tables below are relative to **`/api/v1`**, except where the fu
 
 | Frontend page | Backend reads and actions |
 | --- | --- |
-| `/` | The current landing is static. The F03 homepage adds `GET /public/roadmaps` and `GET /public/cohorts`. |
-| `/roadmaps` | `GET /public/roadmaps` |
-| `/roadmaps/[slug]` | `GET /public/roadmaps/:slug` |
-| `/cohorts` | `GET /public/cohorts` |
+| `/` | Loads published roadmap and cohort previews through the shared backend services. |
+| `/roadmaps` | Uses the public roadmap service behind `GET /public/roadmaps` for listings and pagination. |
+| `/roadmaps/[slug]` | Uses the public roadmap service behind `GET /public/roadmaps/:slug`. |
+| `/cohorts` | Uses the public cohort service behind `GET /public/cohorts` for listings, registration status, and filtering. |
 | `/register/[slug]` | `GET /public/cohorts/:slug`, `GET /me`, and `GET /me/applications`. Submit with `POST /cohorts/:cohortId/applications`. |
 | `/sign-in` | Auth.js sign-in under `/api/auth/*`. |
 | `/auth/check-email` | Shows the Auth.js email-link flow state. Resend is called server-side. |

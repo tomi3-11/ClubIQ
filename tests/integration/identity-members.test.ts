@@ -67,13 +67,15 @@ function cookieHeader(response: Response) {
   return response.headers.getSetCookie().map((cookie) => cookie.split(";")[0]).join("; ");
 }
 
-async function authStart(provider: "google" | "github" | "resend", send?: Parameters<typeof handleAuth>[4], email?: string) {
+async function authStart(provider: "google" | "github" | "resend", send?: Parameters<typeof handleAuth>[4], email?: string, formRedirect = false) {
   const csrf = await handleAuth(new Request(origin + "/api/auth/csrf"), db, origin, config, send);
   const { csrfToken } = await csrf.json();
   const body = new URLSearchParams({ csrfToken, callbackUrl: "/me" });
   if (email) body.set("email", email);
   return handleAuth(new Request(`${origin}/api/auth/signin/${provider}`, {
-    method: "POST", headers: { cookie: cookieHeader(csrf), origin }, body,
+    method: "POST", headers: {
+      cookie: cookieHeader(csrf), origin, ...(formRedirect ? { "X-Auth-Return-Redirect": "1" } : {}),
+    }, body,
   }), db, origin, config, send);
 }
 
@@ -86,8 +88,9 @@ it("checks magic-link CSRF, provider delivery, one-use expiry, generic responses
   expect(unauthenticated.headers.get("location")).toContain("MissingCSRF");
   expect(send).not.toHaveBeenCalled();
 
-  const first = await authStart("resend", send, " Magic+Personal@Example.COM ");
+  const first = await authStart("resend", send, " Magic+Personal@Example.COM ", true);
   expect(first.headers.get("location")).toContain("/api/auth/verify-request?");
+  expect(await first.json()).toMatchObject({ url: first.headers.get("location") });
   expect(first.headers.get("referrer-policy")).toBe("no-referrer");
   const token = new URL(urls[0]).searchParams.get("token");
   const [stored] = await db.select().from(s.verificationTokens).where(eq(s.verificationTokens.identifier, "magic+personal@example.com"));

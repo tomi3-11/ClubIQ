@@ -18,13 +18,13 @@ docker compose -f compose.overhaul.yaml down
 
 The first command reapplies any pending migrations. The second stops the local stack and keeps its database volume. Override the ports with `CLUBIQ_APP_PORT` and `CLUBIQ_DB_PORT` if needed. Compose's built-in credentials are for this local stack.
 
-To run the frontend design gallery in Docker alongside the production-mode app, enable the development preview profile.
+To run the frontend in development mode alongside the production-mode app, enable the preview profile.
 
 ```sh
 docker compose -f compose.overhaul.yaml --profile preview up --build --wait
 ```
 
-Open `http://localhost:3100/design-system`. The preview uses the local Compose database. Set `CLUBIQ_PREVIEW_PORT` if port 3100 is occupied. Include `--profile preview` when bringing down both services.
+Open `http://localhost:3100/`. The preview uses the local Compose database. Set `CLUBIQ_PREVIEW_PORT` if port 3100 is occupied. Include `--profile preview` when bringing down both services.
 
 ## Run the checks
 
@@ -40,6 +40,8 @@ TEST_DATABASE_URL=postgresql://clubiq:clubiq-local-only@127.0.0.1:5434/clubiq np
 TEST_DATABASE_URL=postgresql://clubiq:clubiq-local-only@127.0.0.1:5434/clubiq TEST_APP_URL=http://127.0.0.1:3000 TEST_JOBS_SECRET=clubiq-local-only-jobs-secret-000000000 npm run test:api
 npm run build
 ```
+
+Browser checks use the same local PostgreSQL stack for disposable catalogue fixtures. Start the preview profile for browser checks on port 3100, or set `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000` to test the standalone app. The browser tests accept the same `TEST_DATABASE_URL` as the API and integration checks.
 
 The integration suite requires a test PostgreSQL role with `CREATEDB`. It creates a disposable database, exercises fresh and repeated migrations, then drops the database it created. The HTTP suite targets a production-mode application with a migrated database, as started by Compose.
 

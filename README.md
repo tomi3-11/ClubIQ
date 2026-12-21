@@ -1,6 +1,6 @@
 # ClubIQ
 
-ClubIQ is App Factory's platform for managing members, admissions, learning programmes, assignments, and reports. The overhaul uses one Next.js application for the API and future frontend, with PostgreSQL for persistence and Vercel for hosting.
+ClubIQ is App Factory's platform for managing members, admissions, learning programmes, assignments, and reports. The overhaul uses one Next.js application for the API and frontend, with PostgreSQL for persistence and Vercel for hosting.
 
 ## Get started
 
@@ -19,6 +19,6 @@ The migration service applies the checked-in SQL before the application starts. 
 - [Frontend specification](docs/frontend/README.md)
 - [Frontend-to-backend route map](docs/ROUTES.md)
 - [Backend implementation status](docs/backend/IMPLEMENTATION.md)
-- [Frontend implementation status and local gallery](docs/frontend/IMPLEMENTATION.md)
+- [Frontend implementation status](docs/frontend/IMPLEMENTATION.md)
 - [Contributing to ClubIQ](CONTRIBUTING.md)
 - [MIT license](LICENSE)
