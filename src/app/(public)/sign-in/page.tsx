@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { authConfig } from "@/server/auth/config";
 import { ApiError } from "@/server/http/errors";
 import { emailConfig } from "@/server/integrations/email/send";
@@ -28,13 +29,27 @@ function availableMethods() {
 }
 
 export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
-  const { returnTo, callbackUrl, reason, error } = await searchParams;
-  const destination = authReturnTo(returnTo ?? callbackUrl);
+  const { returnTo, callbackUrl, reason, error, verify } = await searchParams;
+  const destination = returnTo === undefined && callbackUrl === undefined ? "/account?entry=signin" : authReturnTo(returnTo ?? callbackUrl);
   const account = await readAccount();
   const message = signInError(reason, error);
+  const verifyAgain = verify === "email" && destination.startsWith("/admin") &&
+    account.state === "verified" && account.me.membership?.status === "ACTIVE" && account.me.membership.role === "LEADER";
+
+  if (verifyAgain) {
+    const methods = availableMethods().filter((method) => method === "resend");
+    return (
+      <AuthCard title="Verify your email">
+        <p className="text-muted">Open a new sign-in link to confirm your identity before changing someone’s membership.</p>
+        {methods.length ? <SignInForm methods={methods} returnTo={destination} verifiedEmail={account.me.user.email} initialError={message} />
+          : <p role="status" className="text-muted">Email verification is currently unavailable.</p>}
+        <div><ButtonLink href={destination} variant="outline">Back to leadership workspace</ButtonLink></div>
+      </AuthCard>
+    );
+  }
 
   return (
-    <AuthCard title="Sign in">
+    <AuthCard title="Sign in to ClubIQ">
       {account.state === "verified" ? (
         <>
           {message && <p role="status" className="text-muted">{message}</p>}
@@ -46,11 +61,15 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
         </>
       ) : (
         <>
-          <p className="text-muted">Use a personal email address. University email addresses are blocked.</p>
+          <p className="text-muted">Use a verified personal email address. University email addresses are blocked.</p>
           <SignInForm methods={availableMethods()} returnTo={destination}
             initialError={message ?? (account.state === "blocked" ? "Sign in again with a verified personal email." : undefined)} />
         </>
       )}
+      <nav aria-label="Sign-in help" className="flex flex-wrap gap-4 border-t border-border pt-4 text-sm font-semibold">
+        <Link href="/cohorts">View cohorts</Link>
+        <Link href="/privacy">Privacy</Link>
+      </nav>
     </AuthCard>
   );
 }

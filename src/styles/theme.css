@@ -61,7 +61,7 @@
   --text-compact: 0.875rem;
   --text-meta: 0.8125rem;
   --text-mono: 0.75rem;
-  --public-display: clamp(2.375rem, 5.2vw, 5rem);
+  --public-display: clamp(2.5rem, 5.2vw, 5rem);
   --public-heading: clamp(1.75rem, 3.5vw, 3.25rem);
   --workspace-heading: clamp(1.625rem, 2.5vw, 2.25rem);
   --section-heading: clamp(1.25rem, 1.8vw, 1.625rem);
@@ -81,7 +81,10 @@
 }
 
 @media (min-width: 64rem) {
-  :root { --section-gap: var(--space-20); }
+  :root {
+    --section-gap: var(--space-20);
+    --workspace-heading: clamp(1.875rem, 2.5vw, 2.25rem);
+  }
 }
 
 @media (min-width: 80rem) {

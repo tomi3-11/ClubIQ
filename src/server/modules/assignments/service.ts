@@ -1,12 +1,13 @@
 import "server-only";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import type { Access } from "@/server/auth/access";
 import type { Database, Transaction } from "@/server/db";
 import { recordAuditEvent } from "@/server/db/audit";
 import { assignments, assignmentRevisions, clubSessions, cohortRoadmaps, roadmapWeeks, submissions, tracks } from "@/server/db/schema";
 import { ApiError, staleRecord } from "@/server/http/errors";
-import { beforeCursor, cursorTime, timePage } from "@/server/http/pagination";
+import { afterCursor, beforeCursor, cursorTime, timePage } from "@/server/http/pagination";
 import { databaseNow, lockCohort } from "@/server/modules/admissions/cohorts";
 import type { PageFilter } from "@/server/modules/admissions/input";
 import { assignmentScope, lockWork, missingRevision, released, requireAssignedAccess, sessionScope } from "./access";
@@ -55,25 +56,42 @@ function validateCohort(lifecycle: Awaited<ReturnType<typeof lockCohort>>["lifec
   if (lifecycle !== "UPCOMING" && lifecycle !== "ACTIVE") throw new ApiError("CONFLICT", "The cohort is closed to assignments.");
 }
 
-export async function listAssignments(db: Database, access: Access, cohortId: string, filter: PageFilter & Omit<z.output<typeof assignmentQuery>, "cursor">) {
+export async function listAssignments(db: Database, access: Access, cohortId: string,
+  filter: PageFilter & Omit<z.output<typeof assignmentQuery>, "cursor"> & { publishedOnly?: boolean; dueFrom?: Date },
+) {
   const actor = await access.policy().requireCohortAccess(cohortId, "read");
   const t = assignments;
+  const sortColumn = filter.dueFrom ? t.dueAt : t.createdAt;
+  const order = filter.dueFrom ? asc : desc;
+  const cursor = filter.dueFrom ? afterCursor : beforeCursor;
+  const admin = actor.role === "LEADER" && !filter.publishedOnly;
+  const draft = alias(assignmentRevisions, "list_draft");
   const rows = await db.select({
-    id: t.id, cursorTime: cursorTime(t.createdAt), row: t, track: tracks.slug, week: roadmapWeeks.weekNumber,
-    kind: assignmentRevisions.kind,
+    id: t.id, cursorTime: cursorTime(sortColumn), row: t, track: tracks.slug, week: roadmapWeeks.weekNumber,
+    sessionTitle: clubSessions.title, kind: sql<AssignmentRevision["kind"] | null>`coalesce(${assignmentRevisions.kind}, ${draft.kind})`,
   }).from(t).innerJoin(clubSessions, eq(clubSessions.id, t.sessionId))
     .innerJoin(cohortRoadmaps, eq(cohortRoadmaps.id, clubSessions.cohortRoadmapId))
     .innerJoin(tracks, eq(tracks.id, cohortRoadmaps.trackId)).innerJoin(roadmapWeeks, eq(roadmapWeeks.id, clubSessions.weekId))
     .leftJoin(assignmentRevisions, and(eq(assignmentRevisions.id, t.currentRevisionId), eq(assignmentRevisions.assignmentId, t.id)))
+    .leftJoin(draft, admin ? and(eq(draft.assignmentId, t.id), eq(draft.state, "DRAFT")) : sql`false`)
     .where(and(
-      eq(cohortRoadmaps.cohortId, cohortId), actor.role === "LEADER" ? undefined : released,
+      eq(cohortRoadmaps.cohortId, cohortId), actor.role === "LEADER" && !filter.publishedOnly ? undefined : released,
       filter.track ? eq(tracks.slug, filter.track) : undefined,
       filter.week ? eq(roadmapWeeks.weekNumber, filter.week) : undefined,
       filter.sessionId ? eq(t.sessionId, filter.sessionId) : undefined,
-      filter.status ? eq(t.lifecycle, filter.status) : undefined, beforeCursor(t.createdAt, t.id, filter.after),
-    )).orderBy(desc(t.createdAt), desc(t.id)).limit(filter.limit + 1);
+      filter.status ? eq(t.lifecycle, filter.status) : undefined,
+      filter.dueFrom ? gte(t.dueAt, filter.dueFrom) : undefined, cursor(sortColumn, t.id, filter.after),
+    )).orderBy(order(sortColumn), order(t.id)).limit(filter.limit + 1);
   const { page, nextCursor } = timePage(rows, filter.limit);
-  return { data: page.map(({ row, track, week, kind }) => ({ ...assignmentDto(row), cohortId, track, week, kind })), nextCursor };
+  return { data: page.map(({ row, track, week, kind, sessionTitle }) => ({
+    ...assignmentDto(row), cohortId, track, week, kind, ...(admin ? { sessionTitle } : {}),
+  })), nextCursor };
+}
+
+async function hasFinalAttempts(db: Database | Transaction, assignmentId: string) {
+  const [row] = await db.select({ id: submissions.id }).from(submissions)
+    .where(and(eq(submissions.assignmentId, assignmentId), isNotNull(submissions.submittedAt))).limit(1);
+  return !!row;
 }
 
 export async function getAssignment(db: Database, access: Access, id: string) {
@@ -84,11 +102,12 @@ export async function getAssignment(db: Database, access: Access, id: string) {
     id: submissions.id, status: submissions.status, finalScore: submissions.finalScore, attemptNumber: submissions.attemptNumber,
   }).from(submissions).where(and(eq(submissions.assignmentId, id), eq(submissions.userId, actor.userId)))
     .orderBy(desc(submissions.attemptNumber)).limit(25);
-  const draft = actor.role === "LEADER" ? await currentDraft(db, id) : undefined;
+  const [draft, finalAttempts] = actor.role === "LEADER"
+    ? await Promise.all([currentDraft(db, id), hasFinalAttempts(db, id)]) : [];
   return {
     ...assignmentDto(item.row), cohortId: item.cohortId, track: item.track.slug, week: item.week,
     revision: item.revision ? revisionDto(item.revision) : null, ownAttempts: attempts,
-    ...(actor.role === "LEADER" ? { draftRevisionId: draft?.id ?? null } : {}),
+    ...(actor.role === "LEADER" ? { draftRevisionId: draft?.id ?? null, hasFinalAttempts: finalAttempts } : {}),
   };
 }
 
@@ -220,9 +239,9 @@ export async function publishAssignment(
     const { scope, revision } = await lockAssignmentDraft(tx, id, version);
     validateCohort(scope.lifecycle);
     if (scope.session.status === "CANCELLED") throw new ApiError("CONFLICT", "The session was cancelled.");
-    const [final] = await tx.select({ id: submissions.id }).from(submissions)
-      .where(and(eq(submissions.assignmentId, scope.row.id), sql`${submissions.submittedAt} is not null`)).limit(1);
-    if (final) throw new ApiError("CONFLICT", "Create a new assignment to make changes after final submissions.");
+    if (await hasFinalAttempts(tx, scope.row.id)) {
+      throw new ApiError("CONFLICT", "Create a new assignment to make changes after final submissions.");
+    }
     validateConfig(revision, true);
     if (revision.kind === "CODE" && !publishCode) throw new ApiError("UNAVAILABLE", "Code publication requires a configured evaluator.");
     const examples = revision.kind === "CODE" ? await publishCode!(tx, revision) : undefined;

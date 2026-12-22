@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Access } from "@/server/auth/access";
 import type { Database, Transaction } from "@/server/db";
@@ -106,7 +106,7 @@ async function lockRoadmap(tx: Transaction, id: string) {
   return { row, track };
 }
 
-export async function listRoadmaps(db: Database, access: Access, filter: PageFilter & { trackId?: string }) {
+export async function listRoadmaps(db: Database, access: Access, filter: PageFilter & { trackId?: string; revisionSummary?: boolean }) {
   await access.policy().requireLeader();
   const t = roadmaps;
   const rows = await db.select({ id: t.id, cursorTime: cursorTime(t.createdAt), row: t, track: tracks }).from(t)
@@ -115,7 +115,36 @@ export async function listRoadmaps(db: Database, access: Access, filter: PageFil
       beforeCursor(t.createdAt, t.id, filter.after),
     )).orderBy(desc(t.createdAt), desc(t.id)).limit(filter.limit + 1);
   const { page, nextCursor } = timePage(rows, filter.limit);
-  return { data: page.map(({ row, track }) => ({ ...roadmapAdmin(row), track: trackInfo(track) })), nextCursor };
+  const revisionSummaries = filter.revisionSummary && page.length ? await db.select({
+    id: roadmapRevisions.id, roadmapId: roadmapRevisions.roadmapId, revisionNumber: roadmapRevisions.revisionNumber,
+    status: roadmapRevisions.status, weekCount: count(roadmapWeeks.id),
+  }).from(roadmapRevisions).leftJoin(roadmapWeeks, eq(roadmapWeeks.revisionId, roadmapRevisions.id))
+    .where(and(
+      inArray(roadmapRevisions.roadmapId, page.map(({ id }) => id)),
+      or(eq(roadmapRevisions.status, "DRAFT"),
+        inArray(roadmapRevisions.id, page.flatMap(({ row }) => row.currentPublicRevisionId ?? []))),
+    )).groupBy(roadmapRevisions.id) : [];
+  const byRoadmap = Map.groupBy(revisionSummaries, (row) => row.roadmapId);
+  return { data: page.map(({ row, track }) => {
+    const revisions = byRoadmap.get(row.id) ?? [];
+    return {
+      ...roadmapAdmin(row), track: trackInfo(track),
+      ...(filter.revisionSummary ? { trackArchived: Boolean(track.archivedAt),
+        currentRevision: revisions.find((item) => item.id === row.currentPublicRevisionId) ?? null,
+        draft: revisions.find((item) => item.status === "DRAFT") ?? null } : {}),
+    };
+  }), nextCursor };
+}
+
+export async function rolloutRevisions(db: Database, access: Access) {
+  await access.policy().requireLeader();
+  const rows = await db.select({ revision: roadmapRevisions, track: tracks, roadmapSlug: roadmaps.slug }).from(roadmapRevisions)
+    .innerJoin(roadmaps, eq(roadmaps.id, roadmapRevisions.roadmapId)).innerJoin(tracks, eq(tracks.id, roadmaps.trackId))
+    .where(and(eq(roadmapRevisions.status, "PUBLISHED"), isNull(tracks.archivedAt), isNull(roadmaps.archivedAt)))
+    .orderBy(asc(tracks.sortOrder), asc(tracks.name), asc(roadmaps.slug), desc(roadmapRevisions.revisionNumber));
+  return rows.map(({ revision, track, roadmapSlug }) => ({
+    ...revisionInfo(revision), track: trackInfo(track), roadmapId: revision.roadmapId, roadmapSlug,
+  }));
 }
 
 export async function getRoadmap(db: Database, access: Access, id: string, filter: PageFilter & { status?: Revision["status"] }) {
@@ -154,8 +183,8 @@ export async function loadCurricula(db: Database | Transaction, revisionIds: str
   const byWeek = Map.groupBy(templates, (template) => template.weekId);
   const grouped = Map.groupBy(rows, (week) => week.revisionId);
   return new Map([...grouped].map(([revisionId, weeks]) => [revisionId,
-    weeks.map(({ id, weekNumber, title, objectives, milestone, resources }) => ({
-      id, weekNumber, title, objectives, milestone, resources,
+    weeks.map(({ id, weekNumber, title, phase, objectives, milestone, resources }) => ({
+      id, weekNumber, title, phase, objectives, milestone, resources,
       templates: (byWeek.get(id) ?? []).map((template) => ({
         id: template.id, position: template.position, title: template.title, description: template.description,
         objectives: template.objectives, suggestedWeekday: template.suggestedWeekday,
@@ -171,8 +200,8 @@ export async function loadWeeks(db: Database | Transaction, revisionId: string) 
 
 async function insertWeeks(tx: Transaction, revisionId: string, weeks: Week[]) {
   if (!weeks.length) return;
-  const inserted = await tx.insert(roadmapWeeks).values(weeks.map(({ weekNumber, title, objectives, milestone, resources }) => ({
-    revisionId, weekNumber, title, objectives, milestone, resources,
+  const inserted = await tx.insert(roadmapWeeks).values(weeks.map(({ weekNumber, title, phase, objectives, milestone, resources }) => ({
+    revisionId, weekNumber, title, phase, objectives, milestone, resources,
   }))).returning({ id: roadmapWeeks.id, weekNumber: roadmapWeeks.weekNumber });
   const ids = new Map(inserted.map((week) => [week.weekNumber, week.id]));
   const templates = weeks.flatMap((week) => week.templates.map((template) => ({
@@ -305,13 +334,14 @@ const publicDto = ({ road, track, revision }: { road: Roadmap; track: Track; rev
   currentRevision: revisionInfo(revision),
 });
 
-export async function publicRoadmaps(db: Database, filter: PageFilter & { track?: string }) {
+export async function publicRoadmaps(db: Database, filter: PageFilter & { track?: string; slugs?: string[] }) {
   const rows = await db.select({
     ...publicProjection,
     weekCount: sql<number>`(select count(*)::int from ${roadmapWeeks} where roadmap_revision_id = "roadmap_revisions"."id")`,
     milestoneCount: sql<number>`(select count(*)::int from ${roadmapWeeks} where roadmap_revision_id = "roadmap_revisions"."id" and milestone is not null)`,
   }).from(roadmaps).innerJoin(tracks, eq(tracks.id, roadmaps.trackId)).innerJoin(roadmapRevisions, publishedPointer)
-    .where(and(visible, filter.track ? eq(tracks.slug, filter.track) : undefined, beforeCursor(roadmaps.createdAt, roadmaps.id, filter.after)))
+    .where(and(visible, filter.track ? eq(tracks.slug, filter.track) : undefined,
+      filter.slugs ? inArray(roadmaps.slug, filter.slugs) : undefined, beforeCursor(roadmaps.createdAt, roadmaps.id, filter.after)))
     .orderBy(desc(roadmaps.createdAt), desc(roadmaps.id)).limit(filter.limit + 1);
   const { page, nextCursor } = timePage(rows, filter.limit);
   return { data: page.map((item) => ({ ...publicDto(item), weekCount: item.weekCount, milestoneCount: item.milestoneCount })), nextCursor };

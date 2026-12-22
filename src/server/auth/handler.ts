@@ -25,13 +25,19 @@ const issues: Record<string, string> = {
 };
 const issuePath = "/api/auth/issue";
 const fallback = "/";
-const returnPath = /^(?:\/|\/me|\/roadmaps(?:\/[a-z0-9-]+)?|\/cohorts(?:\/[a-z0-9-]+)?|\/register\/[a-z0-9-]+|\/invite\/accept|\/account(?:\/profile|\/applications(?:\/[a-f0-9-]{36})?)?|\/app|\/admin|\/api\/auth\/issue)$/;
+const returnPath = /^(?:\/|\/me|\/roadmaps(?:\/[a-z0-9-]+)?|\/cohorts(?:\/[a-z0-9-]+)?|\/register\/[a-z0-9-]+|\/invite\/accept|\/account(?:\/profile|\/applications(?:\/[a-fA-F0-9-]{36})?)?|\/admin|\/api\/auth\/issue)$/;
+const workspaceReturnPath = /^\/app(?:\/cohorts\/[a-fA-F0-9-]{36}\/(?:roadmap|sessions|assignments|progress)|\/(?:sessions|submissions)\/[a-fA-F0-9-]{36}|\/assignments\/[a-fA-F0-9-]{36}(?:\/work\/[a-fA-F0-9-]{36})?|\/(?:reports|members)(?:\/[a-fA-F0-9-]{36})?)?$/;
+const adminReturnPath = /^\/admin(?:\/(?:semesters|attendance)|\/members(?:\/invites|\/[a-fA-F0-9-]{36})?|\/cohorts(?:\/new|\/[a-fA-F0-9-]{36}(?:\/(?:enrolments|progress|roadmaps|sessions\/new))?)?|\/applications(?:\/[a-fA-F0-9-]{36})?|\/sessions(?:\/[a-fA-F0-9-]{36}(?:\/(?:attendance|assignments\/new))?)?|\/(?:roadmaps|reports)(?:\/new|\/[a-fA-F0-9-]{36}(?:\/revisions\/[a-fA-F0-9-]{36})?)?)?$/;
+const adminWorkReturnPath = /^\/admin\/(?:assignments(?:\/[a-fA-F0-9-]{36}(?:\/(?:submissions|revisions\/[a-fA-F0-9-]{36}(?:\/tests)?))?)?|submissions\/[a-fA-F0-9-]{36})$/;
+const adminRegistryReturnPath = /^\/admin\/(?:partners(?:\/[a-fA-F0-9-]{36})?|contracts\/[a-fA-F0-9-]{36}|audit)$/;
 
 export function safeAuthRedirect(url: string, baseUrl: string) {
   if (url.includes("\\") || url.startsWith("//") || /[\p{Cc}\s]/u.test(url)) return baseUrl + fallback;
   try {
     const target = new URL(url, baseUrl);
-    if (target.origin !== baseUrl || target.username || target.password || !returnPath.test(target.pathname)) return baseUrl + fallback;
+    if (target.origin !== baseUrl || target.username || target.password ||
+      !(returnPath.test(target.pathname) || workspaceReturnPath.test(target.pathname) || adminReturnPath.test(target.pathname) ||
+        adminWorkReturnPath.test(target.pathname) || adminRegistryReturnPath.test(target.pathname))) return baseUrl + fallback;
     if (target.pathname === "/invite/accept") return target.origin + target.pathname;
     return target.href;
   } catch {

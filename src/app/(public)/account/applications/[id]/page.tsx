@@ -35,7 +35,7 @@ export default async function ApplicationPage({ params }: PageProps<"/account/ap
         <ApplicationStatus status={application.status} />
         {pending && <p className="text-muted">Application received. A leader will review it.</p>}
         {approved && !enrolled && <p className="text-muted">This approval has no active cohort access on your account.</p>}
-        {enrolled && <ButtonLink href={`/app?cohort=${application.cohort.slug}`}>Open cohort</ButtonLink>}
+        {enrolled && <ButtonLink href={`/app?cohort=${application.cohort.id}`}>Open cohort</ButtonLink>}
         <p className="text-sm text-muted">Submitted <AccountDate value={application.submittedAt} />
           {application.reviewedAt && <> · Reviewed <AccountDate value={application.reviewedAt} /></>}
         </p>

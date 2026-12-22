@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 .vercel/
+/.clubiq-demo/
 
 # Dependencies and build outputs
 node_modules/

@@ -5,7 +5,7 @@ import type { Access } from "@/server/auth/access";
 import type { Database, Transaction } from "@/server/db";
 import { recordAuditEvent } from "@/server/db/audit";
 import { withIdempotency } from "@/server/db/idempotency";
-import { files, submissions, submissionFiles, submissionReviews } from "@/server/db/schema";
+import { assignmentRevisions, files, submissions, submissionFiles, submissionReviews, users } from "@/server/db/schema";
 import { ApiError, staleRecord } from "@/server/http/errors";
 import { beforeCursor, cursorTime, timePage } from "@/server/http/pagination";
 import { databaseNow } from "@/server/modules/admissions/cohorts";
@@ -48,21 +48,26 @@ export async function listSubmissions(db: Database, access: Access, id: string, 
   const leader = actor.role === "LEADER";
   if (!leader && filter.userId && filter.userId !== actor.userId) throw new ApiError("FORBIDDEN", "You can only list your own attempts.");
   const owner = leader ? filter.userId : actor.userId;
-  const rows = await db.select({ id: submissions.id, cursorTime: cursorTime(submissions.createdAt), row: submissions })
-    .from(submissions).where(and(
+  const rows = await db.select({ id: submissions.id, cursorTime: cursorTime(submissions.createdAt), row: submissions,
+    displayName: users.name, maxScore: assignmentRevisions.maxScore })
+    .from(submissions).innerJoin(assignmentRevisions, eq(assignmentRevisions.id, submissions.revisionId))
+    .leftJoin(users, leader ? eq(users.id, submissions.userId) : sql`false`).where(and(
       eq(submissions.assignmentId, id), owner ? eq(submissions.userId, owner) : undefined,
       filter.status ? eq(submissions.status, filter.status) : undefined, beforeCursor(submissions.createdAt, submissions.id, filter.after),
     )).orderBy(desc(submissions.createdAt), desc(submissions.id)).limit(filter.limit + 1);
   const { page, nextCursor } = timePage(rows, filter.limit);
-  return { data: page.map(({ row }) => ({ ...attemptInfo(row), ...(leader ? { userId: row.userId } : {}) })), nextCursor };
+  return { data: page.map(({ row, displayName, maxScore }) => ({
+    ...attemptInfo(row), ...(leader ? { userId: row.userId, displayName, maxScore } : {}),
+  })), nextCursor };
 }
 
-export async function getSubmission(db: Database, access: Access, id: string) {
-  const row = await submissionById(db, id);
+export async function getSubmission(db: Database, access: Access, id: string, ownOnly = false) {
+  const owner = ownOnly ? (await access.policy().requireMember()).userId : undefined;
+  const row = await submissionById(db, id, owner);
   const scope = await assignmentScope(db, row.assignmentId);
   await requireAssignedAccess(access, scope, row.userId);
   const actor = await access.policy().requireMember();
-  return submissionDetails(db, row, actor.role === "LEADER");
+  return submissionDetails(db, row, actor.role === "LEADER" && !ownOnly);
 }
 
 function verifyLanguage(revision: AssignmentRevision, language: Submission["language"] | undefined) {

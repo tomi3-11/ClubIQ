@@ -9,7 +9,7 @@ import type { PageFilter } from "@/server/modules/admissions/input";
 import { released } from "./access";
 import { attemptInfo, type Submission } from "./submissions";
 
-function applicable(db: Database, cohortId: string, filter: { track?: string; week?: number }) {
+function applicable(db: Database, cohortId: string, filter: { track?: string; week?: number; assignmentIds?: string[] }) {
   return db.select({
     id: assignments.id, cursorTime: cursorTime(assignments.createdAt).as("cursor_time"), createdAt: assignments.createdAt,
     title: assignments.title, kind: assignmentRevisions.kind, track: tracks.slug, week: roadmapWeeks.weekNumber,
@@ -20,6 +20,7 @@ function applicable(db: Database, cohortId: string, filter: { track?: string; we
     .innerJoin(assignmentRevisions, eq(assignmentRevisions.id, assignments.currentRevisionId)).where(and(
       eq(cohortRoadmaps.cohortId, cohortId), released,
       filter.track ? eq(tracks.slug, filter.track) : undefined, filter.week ? eq(roadmapWeeks.weekNumber, filter.week) : undefined,
+      filter.assignmentIds ? inArray(assignments.id, filter.assignmentIds) : undefined,
     )).as("applicable");
 }
 
@@ -33,7 +34,7 @@ function progressStatus(status: Submission["status"] | undefined) {
   }
 }
 
-export async function ownProgress(db: Database, access: Access, cohortId: string, filter: PageFilter & { track?: string }) {
+export async function ownProgress(db: Database, access: Access, cohortId: string, filter: PageFilter & { track?: string; assignmentIds?: string[] }) {
   const actor = await access.policy().requireMember();
   // Progress is personal, including for leaders who participate as students.
   const [enrolment] = await db.select({ id: cohortEnrolments.id }).from(cohortEnrolments).where(and(

@@ -1,0 +1,39 @@
+.heroTitle {
+  font-size: clamp(2.1rem, 4.2vw, 4.125rem);
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+}
+
+.heroPhoto {
+  border-radius: 2.5rem 1.25rem 1.25rem 1.25rem;
+}
+
+@media (min-width: 64rem) {
+  .heroPhoto {
+    border-start-start-radius: 7.5rem;
+    border-start-end-radius: 3rem;
+  }
+}
+
+.outcome {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  padding: 1.25rem clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.outcome:nth-child(even) {
+  border-inline-start: 1px solid var(--border);
+}
+
+@media (width < 64rem) {
+  .outcome:nth-child(-n + 2) {
+    border-block-end: 1px solid var(--border);
+  }
+}
+
+@media (width >= 64rem) {
+  .outcome + .outcome {
+    border-inline-start: 1px solid var(--border);
+  }
+}

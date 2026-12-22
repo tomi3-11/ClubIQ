@@ -2,7 +2,7 @@
 
 ClubIQ serves pages and APIs from the same Next.js app. Browser routes use paths such as `/roadmaps/[slug]`. The corresponding API routes use `/api/v1`, such as `GET /api/v1/public/roadmaps/:slug`. Auth.js owns `/api/auth/*`. Query strings in page examples select context within the same page.
 
-The first table lists the routes implemented today. The mapping and API catalogue below describe the planned product and its data dependencies.
+The first table lists local entry points. The frontend implementation handoff records which routes are available. The mapping and API catalogue below describe the product and its data dependencies.
 
 ## Running locally
 
@@ -12,6 +12,8 @@ The first table lists the routes implemented today. The mapping and API catalogu
 | Frontend | [`GET /roadmaps`](http://localhost:3000/roadmaps) | Published roadmap catalogue. |
 | Frontend | [`GET /cohorts`](http://localhost:3000/cohorts) | Published cohorts with an open-registration filter. |
 | Frontend | `GET /roadmaps/[slug]` | Published roadmap with expandable weeks and resource links. |
+| Frontend | `GET /app?cohort=[id]` | Member overview with sessions, deadlines and progress for an eligible cohort. |
+| Frontend | `GET /app/reports` and `GET /app/members` | Authorized reports and the member directory. |
 | Backend | [`GET /api/v1/health`](http://localhost:3000/api/v1/health) | Public liveness. |
 | Backend | `POST /api/v1/internal/jobs/drain` | Scheduler-only job dispatch, authenticated with a bearer secret. |
 
@@ -56,13 +58,13 @@ API paths in the tables below are relative to **`/api/v1`**, except where the fu
 | `/app/reports/[reportId]` | `GET /reports/:id`, `GET /files/:id/download` for accessible attachments. |
 | `/app/members` | `GET /members`, `GET /members/:userId` with member-safe fields. |
 
-The member shell uses `GET /me` and `GET /me/cohorts` for identity and the cohort switcher. Its profile and application navigation opens the account pages above.
+The member shell uses the services behind `GET /me` and `GET /me/cohorts` for identity and the cohort switcher. Its profile and application navigation opens the account pages above. Assignment pages load released revisions and the signed-in student’s attempts. Code execution and PDF upload require the corresponding configured providers.
 
 ### Leadership overview, members and admissions
 
 | Frontend page | Backend reads and actions |
 | --- | --- |
-| `/admin` | `GET /me`, `GET /admin/cohorts`. Scoped sections can use `GET /admin/cohorts/:id/applications`, `GET /cohorts/:id/sessions`, and `GET /admin/cohorts/:id/progress` as their phases land. |
+| `/admin` | Identity, cohorts, a scoped application queue preview and the next published session. |
 | `/admin/members` | `GET /members`, `GET /members/:userId` with leader-authorized fields. |
 | `/admin/members/[userId]` | `GET /members/:userId`, `PATCH /admin/members/:userId/role`, `PATCH /admin/members/:userId/status` |
 | `/admin/members/invites` | `GET/POST /admin/member-invites`, `POST /admin/member-invites/:id/revoke` |
@@ -73,9 +75,11 @@ The member shell uses `GET /me` and `GET /me/cohorts` for identity and the cohor
 | `/admin/cohorts/[cohortId]/enrolments` | `GET/POST /admin/cohorts/:id/enrolments`, `PATCH /admin/cohorts/:id/enrolments/:userId` |
 | `/admin/applications?cohort=[id]` | `GET /admin/cohorts/:id/applications` |
 | `/admin/applications/[applicationId]` | `GET /admin/applications/:id`, `POST /admin/applications/:id/decision`, `POST /admin/applications/:id/reopen` |
-| `/admin/cohorts/[cohortId]/progress` | `GET /admin/cohorts/:id/progress` in backend Phase 06. |
+| `/admin/cohorts/[cohortId]/progress` | `GET /admin/cohorts/:id/progress` with track and week filters. |
 
 ### Leadership curriculum and sessions
+
+Leaders can open the roadmap library at `/admin/roadmaps` and the cohort-scoped schedule at `/admin/sessions`. Draft curriculum previews stay inside the revision editor. Public roadmaps use their published revision, and cohort learning uses the revision pinned to the cohort.
 
 | Frontend page | Backend reads and actions |
 | --- | --- |
@@ -90,6 +94,8 @@ The member shell uses `GET /me` and `GET /me/cohorts` for identity and the cohor
 
 ### Leadership reports and attendance
 
+Session details link to the attendance roster and the session report. Leaders can edit report drafts, export revisions, and choose a publication audience. Member access follows the current published revision and audience.
+
 | Frontend page | Backend reads and actions |
 | --- | --- |
 | `/admin/reports` | `GET /reports` with leader access, `POST /admin/reports`, `GET /admin/reports/export`. |
@@ -100,6 +106,8 @@ The member shell uses `GET /me` and `GET /me/cohorts` for identity and the cohor
 | `/admin/sessions/[sessionId]/attendance` | `GET/PUT /admin/sessions/:id/attendance` |
 
 ### Leadership assignments and review
+
+Leaders choose a cohort and a scheduled session to create assignments. Published revisions are read-only, and the separate test-management route is audited. The submission queue shows attempts for the selected assignment.
 
 | Frontend page | Backend reads and actions |
 | --- | --- |
@@ -112,6 +120,8 @@ The member shell uses `GET /me` and `GET /me/cohorts` for identity and the cohor
 | `/admin/submissions/[submissionId]` | `GET /submissions/:id`, `GET /submissions/:id/evaluations`, `GET /evaluations/:id`, permitted `POST /evaluations/:id/refresh`, `POST /admin/submissions/:id/review`, `POST /admin/submissions/:id/retry-evaluation` |
 
 ### Leadership partners, contracts and audit
+
+Partner and contract records are available to leaders. A verified upload adds a contract document revision and retains earlier versions. The audit page supports filters by action, resource and East Africa Time date range.
 
 | Frontend page | Backend reads and actions |
 | --- | --- |

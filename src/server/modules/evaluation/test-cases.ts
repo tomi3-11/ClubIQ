@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Access } from "@/server/auth/access";
 import type { Database, Transaction } from "@/server/db";
@@ -23,6 +23,18 @@ function testDto(test: typeof evaluationTestCases.$inferSelect) {
     id: test.id, position: test.position, visibility: test.visibility, input: test.input, expectedOutput: test.expectedOutput,
     weight: test.weight, label: test.label,
   };
+}
+
+function sampleDto({ input, expectedOutput, label }: typeof evaluationTestCases.$inferSelect) {
+  return { input, expectedOutput, ...(label ? { label } : {}) };
+}
+
+export async function assignmentSamples(db: Database, access: Access, id: string) {
+  await access.policy().requireLeader();
+  const rows = await db.select().from(evaluationTestCases)
+    .where(and(eq(evaluationTestCases.revisionId, id), eq(evaluationTestCases.visibility, "SAMPLE")))
+    .orderBy(asc(evaluationTestCases.position));
+  return rows.map(sampleDto);
 }
 
 export async function casesForRevision(db: Database | Transaction, revisionId: string) {
@@ -74,7 +86,5 @@ export async function availableTests(tx: Transaction, revision: AssignmentRevisi
   if (!rows.some((item) => item.visibility === "HIDDEN") || !rows.some((item) => item.visibility === "SAMPLE")) {
     throw new ApiError("VALIDATION_ERROR", "Code publication requires at least one sample test and one hidden test.");
   }
-  return rows.filter((item) => item.visibility === "SAMPLE").map(({ input, expectedOutput, label }) => ({
-    input, expectedOutput, ...(label ? { label } : {}),
-  }));
+  return rows.filter((item) => item.visibility === "SAMPLE").map(sampleDto);
 }

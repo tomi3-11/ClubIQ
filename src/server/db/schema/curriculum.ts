@@ -66,6 +66,7 @@ export const roadmapWeeks = pgTable("roadmap_weeks", {
   revisionId: uuid("roadmap_revision_id").notNull().references(() => roadmapRevisions.id, { onDelete: "restrict" }),
   weekNumber: integer("week_number").notNull(),
   title: varchar({ length: 120 }).notNull(),
+  phase: varchar({ length: 120 }),
   objectives: jsonb().$type<string[]>().notNull(),
   milestone: varchar({ length: 400 }),
   resources: jsonb().$type<{ url: string; title: string }[]>().notNull(),

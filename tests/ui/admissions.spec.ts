@@ -27,12 +27,23 @@ test("verifies registration, status updates, membership access, and account acti
   const inviteToken = randomBytes(32).toString("base64url");
   const secretNote = "Internal fixture note for leaders only.";
   const signInAs = (value: string) => context.addCookies([{ name: "authjs.session-token", url: origin, value }]);
+  const leaderHeaders = { Origin: origin, Cookie: `authjs.session-token=${leaderSession}` };
+
+  async function submitApplication() {
+    await page.getByLabel("Programme of study").fill("Software Engineering");
+    await page.getByLabel("Motivation").fill("I want to build and ship a project with the cohort.");
+    await page.getByLabel("I confirm that my verified email").check();
+    await page.getByLabel("I acknowledge the privacy notice").check();
+    await page.getByRole("button", { name: "Submit application" }).click();
+    await expect(page.getByText("Application received. A leader will review it.")).toBeVisible();
+    return new URL(page.url()).pathname.split("/").at(-1);
+  }
 
   try {
     await db.query(`insert into users (id, display_name, normalized_email, email_verified_at)
       values ($1, 'Student Applicant', $2, now()), ($3, 'Second Applicant', $4, now()), ($5, 'Leader', $6, now())`,
     [student, email, second, `${second}@example.com`, leader, `${leader}@example.com`]);
-    await db.query(`insert into sessions (session_token, user_id, expires)
+    await db.query(`insert into sessions (session_token, user_id, expires_at)
       values ($1, $2, now() + interval '1 hour'), ($3, $4, now() + interval '1 hour'), ($5, $6, now() + interval '1 hour')`,
     [studentSession, student, secondSession, second, leaderSession, leader]);
     await db.query("insert into club_memberships (user_id, role, changed_by_user_id) values ($1, 'LEADER', $1)", [leader]);
@@ -53,10 +64,13 @@ test("verifies registration, status updates, membership access, and account acti
     await expect(page.getByRole("button", { name: "Submit application" })).toHaveCount(0);
     await page.goto(registration);
     await page.getByRole("link", { name: "Sign in to apply" }).click();
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in to ClubIQ", exact: true })).toBeVisible();
     expect(new URL(page.url()).searchParams.get("returnTo")).toBe(registration);
 
     await signInAs(studentSession);
+    await page.goto("/");
+    await expect(page.getByRole("navigation", { name: "Public navigation" }).getByRole("link", { name: "My applications" }))
+      .toHaveAttribute("href", "/account/applications");
     await page.goto("/app");
     await expect(page).toHaveURL(/\/account\/applications$/);
     await page.setViewportSize({ width: 360, height: 800 });
@@ -66,14 +80,8 @@ test("verifies registration, status updates, membership access, and account acti
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(results.violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.getByLabel("Programme of study").fill("Software Engineering");
-    await page.getByLabel("Motivation").fill("I want to build and ship a project with the cohort.");
-    await page.getByLabel("I confirm that my verified email").check();
-    await page.getByLabel("I acknowledge the privacy notice").check();
-    await page.getByRole("button", { name: "Submit application" }).click();
-    await expect(page.getByText("Application received. A leader will review it.")).toBeVisible();
+    const applicationId = await submitApplication();
     const detailURL = page.url();
-    const applicationId = new URL(detailURL).pathname.split("/").at(-1);
 
     await page.goto(registration);
     await expect(page.getByRole("link", { name: "View application" })).toHaveAttribute("href", new URL(detailURL).pathname);
@@ -91,10 +99,33 @@ test("verifies registration, status updates, membership access, and account acti
     await page.goto(`/invite/accept#token=${inviteToken}`);
     await expect(page).toHaveURL(/\/invite\/accept$/);
     await page.getByRole("button", { name: "Accept invitation" }).click();
-    await expect(page.getByRole("alert")).toContainText("expired");
+    await expect(page.getByRole("alert").filter({ hasText: "expired" })).toBeVisible();
+
+    await page.goto(registration);
+    const secondApplication = await submitApplication();
+    await page.getByRole("button", { name: "Withdraw application" }).click();
+    await page.getByRole("button", { name: "Keep application" }).click();
+    await expect(page.getByText("Pending review", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Withdraw application" }).click();
+    await page.getByRole("button", { name: "Confirm withdrawal" }).click();
+    await expect(page.getByText("Withdrawn", { exact: true })).toBeVisible();
+    const reopen = await request.post(`/api/v1/admin/applications/${secondApplication}/reopen`, {
+      headers: leaderHeaders, data: { version: 2, reason: "Fixture review requested" },
+    });
+    expect(reopen.status()).toBe(200);
+    const rejection = await request.post(`/api/v1/admin/applications/${secondApplication}/decision`, {
+      headers: leaderHeaders,
+      data: { version: 3, decision: "REJECT", reviewerNote: secretNote, publicDecisionMessage: "Please check upcoming cohorts." },
+    });
+    expect(rejection.status()).toBe(200);
+    await page.reload();
+    await expect(page.getByText("Rejected", { exact: true })).toBeVisible();
+    await expect(page.getByText("Please check upcoming cohorts.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open cohort" })).toHaveCount(0);
+    expect(await page.content()).not.toContain(secretNote);
 
     const decision = await request.post(`/api/v1/admin/applications/${applicationId}/decision`, {
-      headers: { Origin: origin, Cookie: `authjs.session-token=${leaderSession}` },
+      headers: leaderHeaders,
       data: { version: 2, decision: "APPROVE", reviewerNote: secretNote, publicDecisionMessage: "Welcome to the cohort." },
     });
     expect(decision.ok()).toBe(true);
@@ -106,14 +137,19 @@ test("verifies registration, status updates, membership access, and account acti
     await page.getByRole("link", { name: "Open cohort" }).click();
     await expect(page).toHaveURL(/\/app\?cohort=/);
     await expect(page.getByText("Active enrolment")).toBeVisible();
-    await page.goto("/account/profile");
+    const accountMenu = page.getByRole("button", { name: "Account", exact: true });
+    await accountMenu.press("Enter");
+    await page.getByRole("menu", { name: "Account" }).getByRole("menuitem", { name: "Profile" }).click();
+    await expect(page).toHaveURL(/\/account\/profile$/);
     await page.getByLabel("Display name").fill("Updated Applicant");
     await page.getByRole("button", { name: "Save display name" }).click();
     await expect(page.getByRole("status")).toHaveText("Display name saved.");
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await page.goto("/app");
+    await page.getByRole("button", { name: "Account", exact: true }).press("Enter");
+    await page.getByRole("menu", { name: "Account" }).getByRole("menuitem", { name: "Sign out", exact: true }).click();
     await expect(page).toHaveURL(`${origin}/`);
     await page.goto(detailURL);
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in to ClubIQ", exact: true })).toBeVisible();
     expect(new URL(page.url()).searchParams.get("returnTo")).toBe(new URL(detailURL).pathname);
   } finally {
     try {

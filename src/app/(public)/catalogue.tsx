@@ -58,9 +58,10 @@ export function RoadmapCards({ roadmaps }: { roadmaps: PublicRoadmap[] }) {
   );
 }
 
-export function cohortStatus(cohort: PublicCohort) {
-  return cohort.registrationOpen ? "Applications open"
+export function cohortStatus(cohort: PublicCohort, noticeAvailable: boolean) {
+  return cohort.registrationOpen ? (noticeAvailable ? "Applications open" : "Applications paused")
     : cohort.lifecycle === "COMPLETED" ? "Completed"
+      : cohort.lifecycle === "UPCOMING" && !cohort.registrationOpensAt ? "Registration dates to be announced"
       : cohort.lifecycle === "UPCOMING" ? "Upcoming · registration closed" : "Active · registration closed";
 }
 
@@ -75,7 +76,7 @@ export function CohortDates({ cohort }: { cohort: PublicCohort }) {
           <time dateTime={cohort.endsAt}>{formatDate.format(new Date(cohort.endsAt))}</time>
         </dd>
       </div>
-      {cohort.lifecycle !== "COMPLETED" && (
+      {cohort.lifecycle !== "COMPLETED" && cohort.registrationOpensAt && cohort.registrationClosesAt && (
         <div>
           <dt className="font-semibold">Registration window (EAT)</dt>
           <dd className="text-muted">
@@ -89,18 +90,21 @@ export function CohortDates({ cohort }: { cohort: PublicCohort }) {
   );
 }
 
-export function CohortCard({ cohort, featured = false }: { cohort: PublicCohort; featured?: boolean }) {
+export function CohortCard({ cohort, featured = false, noticeAvailable }: {
+  cohort: PublicCohort; featured?: boolean; noticeAvailable: boolean;
+}) {
+  const canApply = cohort.registrationOpen && noticeAvailable;
   return (
     <article className={`grid content-start justify-items-start gap-3 rounded-editorial-card border border-border p-6 ${featured ? "bg-sage" : "bg-surface"}`}>
       <p className="flex items-center gap-2 text-sm font-semibold text-primary">
-        <CalendarDays size={18} aria-hidden="true" /> {cohortStatus(cohort)}
+        <CalendarDays size={18} aria-hidden="true" /> {cohortStatus(cohort, noticeAvailable)}
       </p>
       <h3>{cohort.name}</h3>
       <p className="text-muted">{cohort.description}</p>
       <CohortDates cohort={cohort} />
-      <ButtonLink href={`/register/${cohort.slug}`} variant={cohort.registrationOpen ? "primary" : "outline"}
-        aria-label={`${cohort.registrationOpen ? "Apply to" : "View details for"} ${cohort.name}`}>
-        {cohort.registrationOpen ? "Apply" : "View cohort"} <ArrowRight size={17} aria-hidden="true" />
+      <ButtonLink href={`/register/${cohort.slug}`} variant={canApply ? "primary" : "outline"}
+        aria-label={`${canApply ? "Apply to" : "View details for"} ${cohort.name}`}>
+        {canApply ? "Apply" : "View cohort"} <ArrowRight size={17} aria-hidden="true" />
       </ButtonLink>
     </article>
   );

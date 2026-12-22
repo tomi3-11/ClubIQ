@@ -13,7 +13,7 @@ test("the root serves a ClubIQ landing page with links to the public catalogues"
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type"), /text\/html/);
   const page = await response.text();
-  assert.match(page, /<h1[^>]*>ClubIQ<\/h1>/);
+  assert.match(page, /<h1[^>]*>[\s\S]*?Build competence\.[\s\S]*?Practice engineering\.[\s\S]*?Solve real problems\.[\s\S]*?<\/h1>/);
   assert.match(page, /href="\/roadmaps"/);
   assert.match(page, /href="\/cohorts"/);
 });

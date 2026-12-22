@@ -73,6 +73,25 @@ it("projects only published public fields and applies registration boundaries at
   expect((await getPublicCohort(db, cohort.slug)).registrationOpen).toBe(false);
 });
 
+it("publishes an upcoming cohort before its registration window is set", async () => {
+  const { db } = database;
+  const cohort = await createCohort(db, leader.access, {
+    name: "Future cohort", slug: "future-cohort", semesterId, description: "The timetable is available.",
+    registrationEnabled: false, startsAt: new Date("2027-01-13"), endsAt: new Date("2027-04-02"),
+  }, createId());
+  const published = await moveCohort(db, leader.access, cohort.id, { lifecycle: "UPCOMING", version: 1 }, createId());
+  expect(await getPublicCohort(db, cohort.slug)).toMatchObject({
+    lifecycle: "UPCOMING", registrationOpensAt: null, registrationClosesAt: null, registrationOpen: false,
+  });
+  await expect(patchCohort(db, leader.access, cohort.id, {
+    version: published.version, registrationEnabled: true,
+  }, createId())).rejects.toMatchObject({ status: 422 });
+  await expect(patchCohort(db, leader.access, cohort.id, {
+    version: published.version, registrationEnabled: true,
+    registrationOpensAt: new Date("2027-01-04"), registrationClosesAt: new Date("2027-01-12"),
+  }, createId())).resolves.toMatchObject({ registrationEnabled: true });
+});
+
 it("rejects unauthenticated, expired and institutional identities and enforces consent and ownership", async () => {
   const { db } = database;
   const cohort = await cohortFixture();

@@ -36,8 +36,8 @@ export const cohorts = pgTable("cohorts", {
   publicDescription: varchar("public_description", { length: 4000 }).notNull(),
   lifecycle: cohortLifecycle().notNull().default("DRAFT"),
   registrationEnabled: boolean("registration_enabled").notNull().default(false),
-  registrationOpensAt: instant("registration_opens_at").notNull(),
-  registrationClosesAt: instant("registration_closes_at").notNull(),
+  registrationOpensAt: instant("registration_opens_at"),
+  registrationClosesAt: instant("registration_closes_at"),
   startsAt: instant("starts_at").notNull(),
   endsAt: instant("ends_at").notNull(),
   capacity: integer(),
@@ -47,8 +47,10 @@ export const cohorts = pgTable("cohorts", {
   index("cohorts_semester_idx").on(t.semesterId),
   index("cohorts_lifecycle_idx").on(t.lifecycle, t.createdAt, t.id),
   index("cohorts_created_idx").on(t.createdAt, t.id),
-  check("cohort_dates_ordered", sql`${t.startsAt} <= ${t.endsAt} and ${t.registrationOpensAt} < ${t.registrationClosesAt}
-    and ${t.registrationClosesAt} <= ${t.endsAt}`),
+  check("cohort_dates_ordered", sql`${t.startsAt} <= ${t.endsAt} and (
+    (${t.registrationOpensAt} is null and ${t.registrationClosesAt} is null and not ${t.registrationEnabled})
+    or (${t.registrationOpensAt} is not null and ${t.registrationClosesAt} is not null
+        and ${t.registrationOpensAt} < ${t.registrationClosesAt} and ${t.registrationClosesAt} <= ${t.endsAt}))`),
   check("cohort_capacity_positive", sql`${t.capacity} is null or ${t.capacity} > 0`),
   check("cohort_publication", sql`(${t.lifecycle} = 'DRAFT') = (${t.publishedAt} is null)`),
 ]);

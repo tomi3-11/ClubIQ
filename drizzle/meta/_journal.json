@@ -64,6 +64,13 @@
       "when": 1797866962397,
       "tag": "0008_partnerships",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797942855718,
+      "tag": "0009_spring_programme",
+      "breakpoints": true
     }
   ]
 }

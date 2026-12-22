@@ -24,7 +24,8 @@ function publicDto(row: Cohort, open: boolean) {
   return {
     id: row.id, name: row.name, slug: row.slug, description: row.publicDescription, lifecycle: row.lifecycle,
     startsAt: row.startsAt.toISOString(), endsAt: row.endsAt.toISOString(),
-    registrationOpensAt: row.registrationOpensAt.toISOString(), registrationClosesAt: row.registrationClosesAt.toISOString(),
+    registrationOpensAt: row.registrationOpensAt?.toISOString() ?? null,
+    registrationClosesAt: row.registrationClosesAt?.toISOString() ?? null,
     registrationOpen: open,
   };
 }
@@ -106,9 +107,14 @@ export async function countActive(tx: Transaction, cohortId: string) {
   return row.total;
 }
 
-function validateDates(input: { startsAt: Date; endsAt: Date; registrationOpensAt: Date; registrationClosesAt: Date }) {
-  if (input.startsAt > input.endsAt || input.registrationOpensAt >= input.registrationClosesAt || input.registrationClosesAt > input.endsAt) {
+function validateDates({ startsAt, endsAt, registrationEnabled, registrationOpensAt: opens, registrationClosesAt: closes }: {
+  startsAt: Date; endsAt: Date; registrationEnabled: boolean; registrationOpensAt?: Date | null; registrationClosesAt?: Date | null;
+}) {
+  if (startsAt > endsAt || (opens && closes && (opens >= closes || closes > endsAt))) {
     throw new ApiError("VALIDATION_ERROR", "Check the cohort dates and registration window.");
+  }
+  if (Boolean(opens) !== Boolean(closes) || (registrationEnabled && !opens)) {
+    throw new ApiError("VALIDATION_ERROR", "Set both opening and closing dates before enabling registration.");
   }
 }
 

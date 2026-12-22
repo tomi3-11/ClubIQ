@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
+import { readMigrationFiles } from "drizzle-orm/migrator";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
@@ -44,8 +45,9 @@ afterAll(async () => {
 });
 
 it("migrates a fresh database once even when migration commands overlap", async () => {
-  const result = await db.execute(sql`SELECT count(*)::int AS count FROM drizzle.__drizzle_migrations`);
-  expect(result.rows).toEqual([{ count: 9 }]);
+  const migrations = readMigrationFiles({ migrationsFolder: "./drizzle" });
+  const result = await db.execute(sql`SELECT hash FROM drizzle.__drizzle_migrations ORDER BY created_at`);
+  expect(result.rows).toEqual(migrations.map(({ hash }) => ({ hash })));
 });
 
 it("enforces the rate limit across simultaneous connections and isolates buckets", async () => {

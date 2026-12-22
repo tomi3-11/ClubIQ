@@ -28,6 +28,10 @@ export function beforeCursor(column: SQLWrapper, id: SQLWrapper, cursor?: z.infe
   return cursor ? sql`(${column}, ${id}) < (${cursor.time}::timestamptz, ${cursor.id}::uuid)` : undefined;
 }
 
+export function afterCursor(column: SQLWrapper, id: SQLWrapper, cursor?: z.infer<typeof timeCursor>) {
+  return cursor ? sql`(${column}, ${id}) > (${cursor.time}::timestamptz, ${cursor.id}::uuid)` : undefined;
+}
+
 export function parseTimePage<T extends { cursor?: string; limit: number }>(filter: T) {
   const { cursor, ...params } = filter;
   return { ...params, after: cursor ? decodeCursor(cursor, timeCursor) : undefined };

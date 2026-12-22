@@ -14,7 +14,7 @@ export const semesterQuery = z.strictObject({ ...pageQuery, status: z.enum(semes
 
 const cohortShape = {
   semesterId: z.uuid(), name, slug, description: z.string().trim().min(1).max(4000),
-  registrationEnabled: z.boolean(), registrationOpensAt: instant, registrationClosesAt: instant,
+  registrationEnabled: z.boolean(), registrationOpensAt: instant.nullable().optional(), registrationClosesAt: instant.nullable().optional(),
   startsAt: instant, endsAt: instant, capacity: z.number().int().positive().max(2_147_483_647).nullable().optional(),
 };
 export const newCohort = z.strictObject(cohortShape);

@@ -19,7 +19,7 @@ const template = z.strictObject({
   suggestedDurationMinutes: positive.max(1440).nullable().optional(),
 });
 const week = z.strictObject({
-  weekNumber: positive.max(40), title, objectives, milestone: plain(400).nullable().optional(),
+  weekNumber: positive.max(40), title, phase: plain(120).nullable().optional(), objectives, milestone: plain(400).nullable().optional(),
   resources: z.array(resource).max(15), templates: z.array(template).max(12),
 });
 export const newTrack = z.strictObject({ slug, name: title, description: text, sortOrder: z.number().int().min(0).max(10000) });

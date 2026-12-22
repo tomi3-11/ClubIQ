@@ -32,6 +32,7 @@ body {
   margin: 0;
   color: var(--ink);
   font: 400 1rem/1.6 var(--font-body);
+  overflow-wrap: anywhere;
 }
 
 h1, h2, h3, h4, p, figure, dl, dd { margin: 0; }
@@ -67,6 +68,7 @@ a { color: var(--primary); text-underline-offset: 0.2em; }
 .surface-inverse a:not(.ui-button) { color: var(--on-primary); }
 
 code, .mono-label { font-family: var(--font-mono); }
+pre { overflow-wrap: normal; }
 .mono-label { font-size: var(--text-mono); letter-spacing: 0.08em; }
 
 :focus-visible {

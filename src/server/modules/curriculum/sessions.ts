@@ -1,12 +1,12 @@
 import "server-only";
-import { and, desc, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Access } from "@/server/auth/access";
 import type { Database, Transaction } from "@/server/db";
 import { recordAuditEvent } from "@/server/db/audit";
 import { clubSessions, cohortRoadmaps, cohorts, roadmapRevisions, roadmaps, roadmapSessionTemplates, roadmapWeeks, tracks } from "@/server/db/schema";
 import { ApiError, staleRecord } from "@/server/http/errors";
-import { beforeCursor, cursorTime, timePage } from "@/server/http/pagination";
+import { afterCursor, beforeCursor, cursorTime, timePage } from "@/server/http/pagination";
 import { databaseNow, lockCohort, missingCohort, type Cohort } from "@/server/modules/admissions/cohorts";
 import type { PageFilter } from "@/server/modules/admissions/input";
 import type { attachRoadmap, editSession, newSession, sessionQuery, SessionSlot } from "./input";
@@ -103,38 +103,47 @@ export async function listPinned(db: Database, access: Access, cohortId: string,
   const t = cohortRoadmaps;
   const rows = await db.select({
     id: t.id, cursorTime: cursorTime(t.createdAt), pin: t, track: tracks, revision: roadmapRevisions,
+    sessionCount: leader ? sql<number>`(select count(*)::int from ${clubSessions} where cohort_roadmap_id = ${t.id})` : sql<number>`0`,
   }).from(t).innerJoin(tracks, eq(tracks.id, t.trackId)).innerJoin(roadmapRevisions, eq(roadmapRevisions.id, t.revisionId))
     .where(and(eq(t.cohortId, cohortId), beforeCursor(t.createdAt, t.id, filter.after)))
     .orderBy(desc(t.createdAt), desc(t.id)).limit(filter.limit + 1);
   const { page, nextCursor } = timePage(rows, filter.limit);
   const curricula = await loadCurricula(db, page.map(({ revision }) => revision.id));
   return {
-    data: page.map(({ pin, track, revision }) => ({
+    data: page.map(({ pin, track, revision, sessionCount }) => ({
       id: pin.id, cohortId, track: trackInfo(track), revision: pinnedRevision(revision), weeks: curricula.get(revision.id) ?? [],
-      ...(leader ? { assignedByUserId: pin.assignedByUserId, assignedAt: pin.assignedAt.toISOString(), version: pin.version } : {}),
+      ...(leader ? { roadmapId: pin.roadmapId, assignedByUserId: pin.assignedByUserId,
+        assignedAt: pin.assignedAt.toISOString(), version: pin.version, sessionCount } : {}),
     })),
     nextCursor,
   };
 }
 
-export async function listSessions(db: Database, access: Access, cohortId: string, filter: PageFilter & Omit<z.output<typeof sessionQuery>, "cursor">) {
+export async function listSessions(db: Database, access: Access, cohortId: string,
+  filter: PageFilter & Omit<z.output<typeof sessionQuery>, "cursor"> & {
+    publishedOnly?: boolean; earliestFirst?: boolean; visibility?: Session["visibility"];
+  },
+) {
   const actor = await access.policy().requireCohortAccess(cohortId, "read");
   const [cohort] = await db.select({ id: cohorts.id }).from(cohorts).where(eq(cohorts.id, cohortId));
   if (!cohort) throw missingCohort();
   const t = clubSessions;
+  const order = filter.earliestFirst ? asc : desc;
+  const cursor = filter.earliestFirst ? afterCursor : beforeCursor;
   const rows = await db.select({ id: t.id, cursorTime: cursorTime(t.startsAt), row: t, track: tracks, week: roadmapWeeks.weekNumber })
     .from(t).innerJoin(cohortRoadmaps, eq(cohortRoadmaps.id, t.cohortRoadmapId))
     .innerJoin(tracks, eq(tracks.id, cohortRoadmaps.trackId)).innerJoin(roadmapWeeks, eq(roadmapWeeks.id, t.weekId))
     .where(and(
       eq(cohortRoadmaps.cohortId, cohortId),
-      actor.role === "LEADER" ? undefined : eq(t.visibility, "PUBLISHED"),
+      actor.role === "LEADER" && !filter.publishedOnly ? undefined : eq(t.visibility, "PUBLISHED"),
+      filter.visibility ? eq(t.visibility, filter.visibility) : undefined,
       filter.track ? eq(tracks.slug, filter.track) : undefined,
       filter.week ? eq(roadmapWeeks.weekNumber, filter.week) : undefined,
       filter.status ? eq(t.status, filter.status) : undefined,
       filter.from ? gte(t.startsAt, filter.from) : undefined,
       filter.to ? lt(t.startsAt, filter.to) : undefined,
-      beforeCursor(t.startsAt, t.id, filter.after),
-    )).orderBy(desc(t.startsAt), desc(t.id)).limit(filter.limit + 1);
+      cursor(t.startsAt, t.id, filter.after),
+    )).orderBy(order(t.startsAt), order(t.id)).limit(filter.limit + 1);
   const { page, nextCursor } = timePage(rows, filter.limit);
   return { data: page.map(({ row, track, week }) => ({ ...sessionDto(row, cohortId), track: trackInfo(track), week })), nextCursor };
 }

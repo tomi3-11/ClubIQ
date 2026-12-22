@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { authPost } from "./auth-client";
 
-export function SignOut({ returnTo = "/", label = "Sign out" }: { returnTo?: string; label?: string }) {
+export function useSignOut(returnTo = "/") {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -19,6 +19,11 @@ export function SignOut({ returnTo = "/", label = "Sign out" }: { returnTo?: str
     }
   }
 
+  return { signOut, pending, error };
+}
+
+export function SignOut({ returnTo = "/", label = "Sign out" }: { returnTo?: string; label?: string }) {
+  const { signOut, pending, error } = useSignOut(returnTo);
   return (
     <div className="grid justify-items-start gap-2">
       <Button variant="outline" pending={pending} pendingLabel="Signing out…" onClick={signOut}>{label}</Button>

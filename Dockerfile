@@ -16,6 +16,7 @@ CMD ["npm", "run", "db:migrate"]
 FROM dependencies AS source
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY next.config.ts tsconfig.json ./
+COPY scripts/monaco-sanitizer.cjs ./scripts/monaco-sanitizer.cjs
 COPY src ./src
 
 FROM source AS preview

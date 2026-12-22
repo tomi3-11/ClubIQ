@@ -216,7 +216,7 @@
 }
 
 .ui-table { min-inline-size: 0; }
-.ui-table__scroll { overflow: auto; }
+.ui-table__scroll { position: relative; overflow: auto; }
 .ui-table__scroll[data-sticky] { max-block-size: 28rem; }
 .ui-table table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: start; font-size: var(--text-compact); }
 .ui-table th, .ui-table td { padding: var(--space-2) var(--space-3); border-block-end: 1px solid var(--border); text-align: start; }

@@ -29,14 +29,18 @@ export function FilterPills({
 }
 
 export function Tabs({
-  label, items, defaultValue,
-}: { label: string; items: PanelItem[]; defaultValue: string }) {
+  label, items, defaultValue, desktopColumns = false,
+}: { label: string; items: PanelItem[]; defaultValue: string; desktopColumns?: boolean }) {
   return (
-    <TabsPrimitive.Root defaultValue={defaultValue} activationMode="manual">
-      <TabsPrimitive.List aria-label={label} className="ui-tabs__list">
+    <TabsPrimitive.Root defaultValue={defaultValue} activationMode="manual"
+      className={desktopColumns ? "grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,.85fr)]" : undefined}>
+      <TabsPrimitive.List aria-label={label} className={desktopColumns ? "ui-tabs__list lg:hidden" : "ui-tabs__list"}>
         {items.map(({ id, label: tab }) => <TabsPrimitive.Trigger key={id} value={id} className="ui-tab">{tab}</TabsPrimitive.Trigger>)}
       </TabsPrimitive.List>
-      {items.map(({ id, content }) => <TabsPrimitive.Content key={id} value={id} className="ui-tabs__panel">{content}</TabsPrimitive.Content>)}
+      {items.map(({ id, content }) => <TabsPrimitive.Content key={id} value={id} forceMount={desktopColumns ? true : undefined}
+        className={desktopColumns ? "min-w-0 data-[state=inactive]:hidden lg:data-[state=inactive]:block" : "ui-tabs__panel"}>
+        {content}
+      </TabsPrimitive.Content>)}
     </TabsPrimitive.Root>
   );
 }

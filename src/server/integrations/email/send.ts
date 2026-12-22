@@ -65,6 +65,12 @@ export function resendSender(config: Pick<ReturnType<typeof emailConfig>, "key" 
       .catch(() => { throw new MailError("EMAIL_UNCERTAIN"); });
     if (result.data?.id) return result.data.id;
     const status = result.error?.statusCode;
+    if (result.error) {
+      const message = result.error.message;
+      const reason = /domain .*not verified|verify a domain/i.test(message) ? "sender_domain_unverified"
+        : /only send testing emails/i.test(message) ? "test_recipient_restricted" : undefined;
+      console.warn(JSON.stringify({ event: "resend_send_failed", status, code: result.error.name, reason }));
+    }
     if (status === 429) {
       const seconds = Number(result.headers?.["retry-after"]);
       throw new MailError("EMAIL_RATE", new Date(Date.now() + (seconds > 0 && Number.isFinite(seconds) ? seconds : 60) * 1000));

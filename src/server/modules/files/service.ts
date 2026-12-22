@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, eq, gt, isNotNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Access } from "@/server/auth/access";
 import type { Database, Transaction } from "@/server/db";
@@ -171,6 +171,38 @@ export async function visibleFile(
 
 export async function getFile(db: Database, access: Access, id: string, requestId?: string) {
   return dto(await visibleFile(db, access, id, requestId));
+}
+
+export async function ownDraftFiles(db: Database, access: Access, submissionId: string) {
+  const actor = await access.policy().requireMember();
+  const draft = await submissionById(db, submissionId, actor.userId);
+  await requireAssignedAccess(access, await assignmentScope(db, draft.assignmentId), actor.userId);
+  if (draft.status !== "DRAFT") return [];
+  const rows = await db.select().from(files).where(and(
+    eq(files.uploaderUserId, actor.userId), eq(files.intendedResourceType, "submission"),
+    eq(files.intendedResourceId, draft.id), eq(files.purpose, "STUDENT_REPORT"), ne(files.state, "DELETED"),
+  )).orderBy(files.createdAt);
+  return rows.map(dto);
+}
+
+export async function reportDraftImages(db: Database, access: Access, reportId: string) {
+  const actor = await access.policy().requireLeader();
+  const rows = await db.select().from(files).where(and(
+    eq(files.intendedResourceType, "report"), eq(files.intendedResourceId, reportId),
+    eq(files.purpose, "REPORT_IMAGE"), ne(files.state, "DELETED"),
+    or(eq(files.state, "READY"), eq(files.uploaderUserId, actor.userId)),
+  )).orderBy(files.createdAt);
+  return rows.map(dto);
+}
+
+export async function ownContractDraftPdfs(db: Database, access: Access, contractId: string) {
+  const actor = await access.policy().requireLeader();
+  const rows = await db.select({ file: files }).from(files)
+    .leftJoin(contractDocuments, eq(contractDocuments.fileId, files.id))
+    .where(and(eq(files.uploaderUserId, actor.userId), eq(files.intendedResourceType, "contract"),
+      eq(files.intendedResourceId, contractId), eq(files.purpose, "CONTRACT_PDF"), ne(files.state, "DELETED"), isNull(contractDocuments.id)))
+    .orderBy(desc(files.createdAt)).limit(30);
+  return rows.map(({ file }) => dto(file));
 }
 
 export async function deleteFile(db: Database, access: Access, id: string, requestId: string) {

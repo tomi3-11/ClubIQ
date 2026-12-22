@@ -134,12 +134,12 @@ export async function getEvaluation(db: Database, access: Access, id: string) {
   };
 }
 
-export async function listEvaluations(db: Database, access: Access, submissionId: string, filter: PageFilter) {
+export async function listEvaluations(db: Database, access: Access, submissionId: string, filter: PageFilter & { kind?: Evaluation["kind"] }) {
   const submission = await submissionById(db, submissionId);
   await requireAssignedAccess(access, await assignmentScope(db, submission.assignmentId), submission.userId);
   const t = evaluations;
   const rows = await db.select({ id: t.id, cursorTime: cursorTime(t.createdAt), row: t }).from(t).where(and(
-    eq(t.submissionId, submissionId), beforeCursor(t.createdAt, t.id, filter.after),
+    eq(t.submissionId, submissionId), filter.kind ? eq(t.kind, filter.kind) : undefined, beforeCursor(t.createdAt, t.id, filter.after),
   )).orderBy(desc(t.createdAt), desc(t.id)).limit(filter.limit + 1);
   const { page, nextCursor } = timePage(rows, filter.limit);
   return { data: page.map(({ row }) => evaluationDto(row)), nextCursor };

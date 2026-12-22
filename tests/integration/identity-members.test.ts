@@ -67,10 +67,11 @@ function cookieHeader(response: Response) {
   return response.headers.getSetCookie().map((cookie) => cookie.split(";")[0]).join("; ");
 }
 
-async function authStart(provider: "google" | "github" | "resend", send?: Parameters<typeof handleAuth>[4], email?: string, formRedirect = false) {
+async function authStart(provider: "google" | "github" | "resend", send?: Parameters<typeof handleAuth>[4], email?: string,
+  formRedirect = false, callbackUrl = "/me") {
   const csrf = await handleAuth(new Request(origin + "/api/auth/csrf"), db, origin, config, send);
   const { csrfToken } = await csrf.json();
-  const body = new URLSearchParams({ csrfToken, callbackUrl: "/me" });
+  const body = new URLSearchParams({ csrfToken, callbackUrl });
   if (email) body.set("email", email);
   return handleAuth(new Request(`${origin}/api/auth/signin/${provider}`, {
     method: "POST", headers: {
@@ -119,6 +120,30 @@ it("checks magic-link CSRF, provider delivery, one-use expiry, generic responses
   await expect(authStart("resend", async () => { throw new MailError("EMAIL_UNCERTAIN"); }, "unsent@example.com"))
     .rejects.toMatchObject({ status: 503 });
   expect(await db.select().from(s.verificationTokens).where(eq(s.verificationTokens.identifier, "unsent@example.com"))).toEqual([]);
+});
+
+it("refreshes a leader’s email verification and returns to the membership record", async () => {
+  const staleToken = randomUUID();
+  const member = await identity("reauth-target@example.com");
+  await db.insert(s.clubMemberships).values({ userId: member.user.id, changedByUserId: leader.user.id });
+  await db.insert(s.sessions).values({ sessionToken: staleToken, userId: leader.user.id, expires: new Date(Date.now() + 60_000) });
+  const staleAccess = createAccess(db, staleToken);
+  expect(await staleAccess.hasRecentVerification()).toBe(false);
+  await expect(changeMembership(db, staleAccess, member.user.id, randomUUID(), { status: "SUSPENDED", version: 1 }))
+    .rejects.toMatchObject({ status: 403 });
+  let link: string | undefined;
+  const send = async ({ text }: { text: string }) => { link = text.match(/http:\/\/[^\s]+/)?.[0]; };
+  const returnTo = `/admin/members/${member.user.id}`;
+  await authStart("resend", send, leader.user.email, true, returnTo);
+  expect(link).toBeDefined();
+  const callback = await handleAuth(new Request(link!, { headers: { cookie: `authjs.session-token=${staleToken}` } }), db, origin, config, send);
+  expect(callback.headers.get("location")).toBe(origin + returnTo);
+  const token = cookieHeader(callback).match(/(?:^|; )authjs\.session-token=([^;]+);?/)?.[1];
+  expect(token).toBeDefined();
+  const fresh = createAccess(db, token);
+  expect(await fresh.hasRecentVerification()).toBe(true);
+  await expect(changeMembership(db, fresh, member.user.id, randomUUID(), { status: "SUSPENDED", version: 1 }))
+    .resolves.toMatchObject({ status: "SUSPENDED" });
 });
 
 it("runs direct GitHub OAuth callbacks with state and PKCE and never links onto another identity", async () => {

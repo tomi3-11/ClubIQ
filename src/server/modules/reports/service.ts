@@ -57,16 +57,16 @@ const selectSummary = (t: typeof reportRevisions | typeof draft) => ({
   id: t.id, revisionNumber: t.revisionNumber, title: t.title, summary: t.summary, publishedAt: t.publishedAt,
 });
 
-export async function listReports(db: Database, access: Access, filter: ReportFilter & PageFilter) {
+export async function listReports(db: Database, access: Access, filter: ReportFilter & PageFilter & { publishedOnly?: boolean }) {
   const member = await access.policy().requireMember();
-  const admin = member.role === "LEADER";
+  const admin = member.role === "LEADER" && !filter.publishedOnly;
   const enrolled = exists(db.select({ id: cohortEnrolments.id }).from(cohortEnrolments).where(and(
     eq(cohortEnrolments.cohortId, reports.cohortId), eq(cohortEnrolments.userId, member.userId),
     inArray(cohortEnrolments.status, ["ACTIVE", "COMPLETED"]),
   )));
   const rows = await db.select({
     id: reports.id, cursorTime: cursorTime(reports.createdAt), report: reports,
-    published: selectSummary(reportRevisions), draft: selectSummary(draft),
+    published: selectSummary(reportRevisions), draft: selectSummary(draft), sessionTitle: clubSessions.title,
   }).from(reports).leftJoin(clubSessions, eq(clubSessions.id, reports.sessionId))
     .leftJoin(reportRevisions, and(eq(reportRevisions.id, reports.currentPublishedRevisionId),
       eq(reportRevisions.reportId, reports.id), eq(reportRevisions.state, "PUBLISHED")))
@@ -83,7 +83,7 @@ export async function listReports(db: Database, access: Access, filter: ReportFi
       const dto = revision?.id && revision.revisionNumber !== null && revision.title !== null && revision.summary !== null
         ? revisionSummary({ id: revision.id, revisionNumber: revision.revisionNumber, title: revision.title,
           summary: revision.summary, publishedAt: revision.publishedAt }) : null;
-      return admin ? { ...reportDto(item.report), revision: dto, draftRevisionId: item.draft?.id ?? null }
+      return admin ? { ...reportDto(item.report), revision: dto, draftRevisionId: item.draft?.id ?? null, sessionTitle: item.sessionTitle }
         : { ...memberReport(item.report), revision: dto };
     }),
     nextCursor,

@@ -10,11 +10,13 @@ import { ApiError, staleRecord } from "@/server/http/errors";
 import { searchPattern } from "@/server/http/input";
 
 import { browseApplications } from "@/server/modules/admissions/applications";
-import { ownEnrolments, withdrawActiveEnrolments } from "@/server/modules/admissions/enrolments";
+import { eligibleIdentity, ownEnrolments, withdrawActiveEnrolments } from "@/server/modules/admissions/enrolments";
 
 type Membership = typeof clubMemberships.$inferSelect;
 type User = typeof users.$inferSelect;
-type MemberFilter = { after?: string; limit: number; role?: Membership["role"]; status?: Membership["status"]; search?: string };
+type MemberFilter = {
+  after?: string; limit: number; role?: Membership["role"]; status?: Membership["status"]; search?: string; eligibleOnly?: boolean;
+};
 
 export const missingMember = () => new ApiError("NOT_FOUND", "The member was not found.");
 const now = sql`statement_timestamp()`;
@@ -78,7 +80,7 @@ async function enrolmentSummary(db: Database, userIds: string[]) {
 export async function listMembers(db: Database, access: Access, filter: MemberFilter) {
   const actor = await access.policy().requireMember();
   const admin = actor.role === "LEADER";
-  if (!admin && (filter.search || filter.role || filter.status)) throw new ApiError("FORBIDDEN", "Only leaders can filter members.");
+  if (!admin && (filter.search || filter.role || filter.status || filter.eligibleOnly)) throw new ApiError("FORBIDDEN", "Only leaders can filter members.");
   const term = filter.search ? searchPattern(filter.search) : undefined;
   const rows = await db.select({ user: users, membership: clubMemberships }).from(clubMemberships)
     .innerJoin(users, eq(users.id, clubMemberships.userId))
@@ -88,7 +90,7 @@ export async function listMembers(db: Database, access: Access, filter: MemberFi
       filter.after ? gt(clubMemberships.userId, filter.after) : undefined,
       term ? or(ilike(users.email, term), ilike(users.name, term)) : undefined,
     )).orderBy(asc(clubMemberships.userId)).limit(filter.limit + 1);
-  const page = rows.slice(0, filter.limit);
+  const page = rows.slice(0, filter.limit).filter(({ user }) => !filter.eligibleOnly || eligibleIdentity(user));
   const summary = admin ? await enrolmentSummary(db, page.map(({ user }) => user.id)) : undefined;
   return {
     data: page.map(({ user, membership }) => ({

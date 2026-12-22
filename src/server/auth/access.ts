@@ -11,6 +11,15 @@ import { personalEmail } from "./email";
 export function createAccess(db: Database, token: string | undefined, blockedDomains?: string) {
   const matchingSession = (key: string) => and(eq(sessions.sessionToken, key), gt(sessions.expires, sql`statement_timestamp()`));
 
+  async function hasRecentVerification(database: Database | Transaction = db) {
+    if (!token) return false;
+    const [session] = await database.select({ userId: sessions.userId }).from(sessions).where(and(
+      matchingSession(token),
+      gt(sessions.authenticatedAt, sql`statement_timestamp() - interval '15 minutes'`),
+    ));
+    return Boolean(session);
+  }
+
   function policy(database: Database | Transaction, readers?: Omit<PolicyReader, "identity" | "membership">) {
     return createPolicy({
       async enrollment(userId, cohortId) {
@@ -49,17 +58,13 @@ export function createAccess(db: Database, token: string | undefined, blockedDom
     const user = locked.find((record) => record.id === identity.userId);
     const target = targetUserId ? locked.find((record) => record.id === targetUserId) : undefined;
     const actor = await authorize();
-    if (recent) {
-      const [session] = await tx.select({ userId: sessions.userId }).from(sessions).where(and(
-        matchingSession(token!),
-        gt(sessions.authenticatedAt, sql`statement_timestamp() - interval '15 minutes'`),
-      ));
-      if (!session) throw new ApiError("FORBIDDEN", "Verify your personal email with a new sign-in link, then try again.");
+    if (recent && !await hasRecentVerification(tx)) {
+      throw new ApiError("FORBIDDEN", "Verify your personal email with a new sign-in link, then try again.");
     }
     return { ...actor, user: user!, target };
   }
 
-  return { policy: (readers?: Omit<PolicyReader, "identity" | "membership">) => policy(db, readers), authorizeWrite };
+  return { policy: (readers?: Omit<PolicyReader, "identity" | "membership">) => policy(db, readers), authorizeWrite, hasRecentVerification };
 }
 
 export type Access = ReturnType<typeof createAccess>;

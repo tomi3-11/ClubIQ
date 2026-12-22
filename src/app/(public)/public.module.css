@@ -6,7 +6,7 @@
   align-items: center;
   gap: var(--space-2) var(--space-4);
   max-inline-size: var(--hero-width);
-  min-block-size: var(--topbar-height);
+  min-block-size: calc(var(--topbar-height) + var(--space-3));
   margin-inline: auto;
   padding: var(--space-2) var(--public-gutter);
 }
@@ -14,24 +14,28 @@
 .nav { justify-self: end; }
 
 .brand {
-  display: inline-flex;
-  align-items: center;
+  display: inline-grid;
+  align-content: center;
   min-block-size: var(--target);
   font-family: var(--font-display);
-  font-size: 1.25rem;
   font-weight: 700;
+  line-height: 1.1;
   text-decoration: none;
 }
 
+.brandName { font-size: 1.5rem; letter-spacing: -0.045em; }
+.brandByline { color: var(--muted); font-family: var(--font-body); font-size: var(--text-mono); font-weight: 600; }
+
 .navList {
   display: flex;
-  gap: var(--space-6);
+  align-items: center;
+  gap: clamp(var(--space-3), 2vw, var(--space-6));
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.navList a {
+.navList a:not(:global(.ui-button)) {
   display: inline-flex;
   min-block-size: var(--target);
   align-items: center;
@@ -41,10 +45,10 @@
   text-decoration: none;
 }
 
-.navList a:hover, .navList a[aria-current] { border-block-end-color: var(--primary); }
+.navList a:not(:global(.ui-button)):is(:hover, [aria-current]) { border-block-end-color: var(--primary); }
 .nav .menuToggle { display: none; }
 
-@media (max-width: 39.999rem) {
+@media (max-width: 47.999rem) {
   .headerInner { align-items: start; }
   .nav { display: grid; justify-items: end; gap: var(--space-2); }
   .nav .menuToggle { display: inline-flex; }
@@ -54,4 +58,8 @@
     gap: var(--space-1);
   }
   .navList[data-open="true"] { display: grid; }
+}
+.publicSite {
+  --font-display: "Space Grotesk Variable", Arial, sans-serif;
+  font-family: var(--font-display);
 }

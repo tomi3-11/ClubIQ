@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { TextArea, TextField } from "@/components/ui/fields";
 import type { ApiErrorBody } from "@/shared/contracts/api";
@@ -15,6 +15,10 @@ export function ApplicationForm({ target, initial, noticeVersion }: { target: Ta
   const [error, setError] = useState<Omit<ApiErrorBody["error"], "requestId">>();
   const latest = useRef<{ payload: string; key: string } | null>(null);
   const errorFor = (name: string) => error?.fieldErrors?.[name]?.join(" ");
+  const confirmationErrorId = useId();
+  const privacyErrorId = useId();
+  const confirmationError = errorFor("personalEmailConfirmed");
+  const privacyError = errorFor("privacyNoticeVersion");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -58,19 +62,21 @@ export function ApplicationForm({ target, initial, noticeVersion }: { target: Ta
           defaultValue={initial.yearOfStudy ?? ""} error={errorFor("yearOfStudy")} />
         <TextArea name="motivation" label="Motivation" help="Tell us why you’d like to join in 20 to 2,000 characters."
           required minLength={20} maxLength={2000} rows={5} defaultValue={initial.motivation} error={errorFor("motivation")} />
-        <label className="flex items-start gap-3">
-          <input name="personalEmailConfirmed" type="checkbox" required className="mt-1 size-4 shrink-0 accent-primary" />
+        <label className="flex min-h-11 items-start gap-3">
+          <input name="personalEmailConfirmed" type="checkbox" required className="mt-1 size-4 shrink-0 accent-primary"
+            aria-invalid={confirmationError ? true : undefined} aria-describedby={confirmationError ? confirmationErrorId : undefined} />
           <span>I confirm that my verified email is a personal email address.</span>
         </label>
-        {errorFor("personalEmailConfirmed") && <p role="alert" className="ui-field__error">{errorFor("personalEmailConfirmed")}</p>}
+        {confirmationError && <p id={confirmationErrorId} role="alert" className="ui-field__error">{confirmationError}</p>}
         <p className="text-sm text-muted">
           Read the <a href="/privacy" target="_blank" rel="noreferrer" className="underline">privacy notice (opens in a new tab)</a>.
         </p>
-        <label className="flex items-start gap-3">
-          <input name="privacyNoticeVersion" type="checkbox" required className="mt-1 size-4 shrink-0 accent-primary" />
+        <label className="flex min-h-11 items-start gap-3">
+          <input name="privacyNoticeVersion" type="checkbox" required className="mt-1 size-4 shrink-0 accent-primary"
+            aria-invalid={privacyError ? true : undefined} aria-describedby={privacyError ? privacyErrorId : undefined} />
           <span>I acknowledge the privacy notice, version {noticeVersion}.</span>
         </label>
-        {errorFor("privacyNoticeVersion") && <p role="alert" className="ui-field__error">{errorFor("privacyNoticeVersion")}</p>}
+        {privacyError && <p id={privacyErrorId} role="alert" className="ui-field__error">{privacyError}</p>}
       </fieldset>
       {error && (
         <div role="alert" className="grid gap-2">
