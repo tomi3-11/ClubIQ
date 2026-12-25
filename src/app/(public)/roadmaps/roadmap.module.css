@@ -1,0 +1,182 @@
+.heading, .tools, .meta, .guides, .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  justify-content: space-between;
+  align-items: center;
+}
+.curriculum .heading > :first-child { margin: 0; }
+.heading { margin-bottom: 1.4rem; }
+.switcher, .filters { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.switcher {
+  border-radius: var(--radius-pill);
+  padding: 0.25rem;
+  background: var(--surface-subtle);
+}
+.switcher a, .filters a, .jump summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target);
+  border-radius: var(--radius-pill);
+  padding: 0.5rem 1.25rem;
+  font-size: var(--text-compact);
+  font-weight: 650;
+  text-decoration: none;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.switcher a[aria-current] { background: var(--accent); }
+.switcher a:hover, .jump summary:hover { text-decoration: underline; }
+.tools {
+  margin-block: clamp(2.75rem, 5vw, 4.75rem) 1.75rem;
+  scroll-margin-top: 1.5rem;
+}
+.filters a { border: 1px solid var(--border); }
+.filters a:hover { border-color: var(--primary); }
+.filters a[aria-current] { background: var(--primary); color: var(--canvas); border-color: var(--primary); }
+.jump { position: relative; margin-inline-start: auto; }
+.jump summary { gap: 0.55rem; cursor: pointer; padding-inline: 0.5rem; list-style: none; }
+.curriculum summary::-webkit-details-marker { display: none; }
+.jump[open] svg { transform: rotate(180deg); }
+.jump nav {
+  position: absolute;
+  inset: calc(100% + 0.35rem) 0 auto auto;
+  width: min(26rem, 85vw);
+  z-index: 2;
+  padding: 0.5rem;
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: 0 12px 26px rgb(24 60 48 / 12%);
+  max-height: min(24rem, 65dvh);
+  overflow-y: auto;
+}
+.jump a {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  border-radius: var(--radius-control);
+  padding: 0.7rem;
+  min-height: var(--target);
+  font-size: var(--text-compact);
+  text-decoration: none;
+}
+.jump a:hover, .jump a:focus-visible { background: var(--surface-subtle); }
+.jump a span { flex: 0 0 4rem; font-weight: 650; }
+.curriculum .weekly { font-size: 1.25rem; letter-spacing: -0.025em; }
+.rows { border-top: 1px solid var(--border); }
+.week {
+  --inset: 1rem;
+  --column: 4.25rem;
+  border-bottom: 1px solid var(--border);
+  scroll-margin-top: 1rem;
+}
+.week[open], .week summary:hover { background: var(--surface-subtle); }
+.week summary {
+  display: grid;
+  grid-template-columns: var(--column) 1fr auto;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+  padding: 1.55rem var(--inset);
+  font-size: clamp(1.25rem, 1.6vw, 1.5rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.28;
+  min-height: 6rem;
+}
+.week summary small {
+  display: block;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  line-height: 1.45;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+.number { font-size: 1.2rem; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.week summary svg { margin-left: 0.75rem; transition: transform var(--transition-fast); }
+.week[open] summary svg { transform: rotate(45deg); }
+.plan {
+  margin-inline: calc(var(--column) + var(--inset)) var(--inset);
+  padding-block: 0.3rem 1.25rem;
+  font-size: 1rem;
+  color: var(--muted);
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.75rem 2.5rem;
+  margin-bottom: 1.75rem;
+}
+.columns > div:only-child, .columns > div:nth-child(4):last-child { grid-column: 1 / -1; }
+.plan h3 {
+  margin-bottom: 0.75rem;
+  color: var(--ink);
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+.columns p + p { margin-top: 0.5rem; }
+.columns .criterion {
+  display: grid;
+  grid-template-columns: minmax(13rem, 32%) 1fr;
+  column-gap: 1.25rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+}
+.criterion strong { color: var(--ink); font-weight: 600; }
+.columns .criterion + p:not(.criterion) { margin-block-start: 1.25rem; max-inline-size: 72ch; }
+.objectives { border-top: 1px solid var(--border); padding-block-start: 1.25rem; }
+.objectives ul, .requirements { margin: 0; padding-inline-start: 1.15rem; }
+.requirements { margin-block-start: 0.75rem; }
+.links { justify-content: start; margin-top: 0.5rem; }
+.links a, .links button, .meta a, .reviews a, .guides a {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--primary);
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+.links button { border: 0; padding: 0; background: transparent; }
+.links button:hover { text-decoration: underline; }
+.meta { margin-block: 1.5rem; color: var(--muted); font-size: var(--text-compact); }
+.reviews {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: var(--gap);
+  margin-top: 2.5rem;
+}
+.reviews a { margin-top: 1rem; }
+.guides { padding-block: 1.75rem; border-block: 1px solid var(--border); scroll-margin-top: 1rem; }
+.guides > div { display: grid; }
+
+@media (width < 64rem) {
+  .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .columns > div:nth-child(odd):last-child { grid-column: 1 / -1; }
+}
+@media (width < 48rem) {
+  .heading { align-items: start; flex-direction: column; gap: 1.6rem; }
+  .switcher { border-radius: 1.75rem; }
+  .switcher a, .filters a { padding: 0.5rem 0.85rem; font-size: 0.8125rem; }
+  .jump { width: 100%; }
+  .filters { gap: 0.45rem; }
+  .jump summary { padding-inline-start: 0; }
+  .jump nav { width: 100%; }
+  .switcher { gap: 0.2rem; }
+  .tools { margin-block: 2.25rem 1rem; }
+  .week { --inset: 0.75rem; --column: 3.1rem; }
+  .week summary { font-size: 1.1rem; padding-block: 1.15rem; }
+  .week summary small { font-size: 0.6875rem; }
+  .number { font-size: 1rem; }
+  .plan { margin-inline-start: var(--inset); }
+  .columns { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .plan h3 { margin-bottom: 0.4rem; }
+  .columns .criterion { grid-template-columns: 1fr; row-gap: 0.25rem; }
+}
+
+@media (width < 23rem) {
+  .switcher a, .filters a { padding-inline: 0.7rem; }
+}

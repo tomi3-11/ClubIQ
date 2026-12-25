@@ -77,8 +77,8 @@ test("shows pinned learning content and enforces member and cohort access", asyn
              ($3, $4, $5, $6, 'Unpublished planning notes', 'Private session', 'PLANNED', 'DRAFT', now() + interval '1 hour', now() + interval '2 hours', null)`,
     [upcoming, completed, hidden, pin, pinned, week]);
     await db.query(`insert into assignments (id, session_id, title, lifecycle, publish_at, due_at, max_attempts)
-      values ($1, $2, 'Fixture assignment', 'PUBLISHED', now() - interval '1 hour', now() + interval '2 days', 1),
-             ($3, $2, 'Code exercise', 'PUBLISHED', now() - interval '1 hour', now() + interval '3 days', 2)`, [assignment, upcoming, codeAssignment]);
+      values ($1, $2, 'Fixture assignment', 'PUBLISHED', now() + interval '1 day', now() + interval '2 days', 1),
+             ($3, $2, 'Code exercise', 'PUBLISHED', now() + interval '1 day', now() + interval '3 days', 2)`, [assignment, upcoming, codeAssignment]);
     await db.query(`insert into assignment_revisions (id, assignment_id, state, revision_number, kind, title_snapshot, instructions_json,
       required_deliverables, max_score, published_at)
       values ($1, $2, 'PUBLISHED', 1, 'REPORT', 'Fixture assignment', $3, '["text","pdf"]', 20, now())`, [assignmentRevision, assignment, reportContent]);
@@ -106,9 +106,22 @@ test("shows pinned learning content and enforces member and cohort access", asyn
     await expect(page.getByText("Unpublished planning notes")).toHaveCount(0);
     expect((await page.goto(`/app/sessions/${hidden}`))?.status()).toBe(404);
 
+    for (const path of [`/app?cohort=${cohort}`, `${root}/assignments`]) {
+      await page.goto(path);
+      await expect(page.getByText("No assignments released yet.")).toBeVisible();
+      await expect(page.getByRole("link", { name: "Next session" })).toHaveAttribute("href", `/app/sessions/${upcoming}`);
+      expect(await page.content()).not.toMatch(/Fixture assignment|Code exercise|Unpublished planning notes/);
+    }
+    await db.query("update assignments set publish_at = now() - interval '1 hour' where session_id = $1", [upcoming]);
+    await page.reload();
+    await expect(page.getByRole("link", { name: "Fixture assignment" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Code exercise" })).toBeVisible();
+    await expect(page.getByText("No assignments released yet.")).toHaveCount(0);
+
     await page.goto(`/app?cohort=${cohort}`);
     await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Upcoming practice", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Session details", exact: true })).toHaveAttribute("href", `/app/sessions/${upcoming}`);
     await expect(page.getByRole("heading", { name: "Fixture assignment", exact: true })).toBeVisible();
     const desktop = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(desktop.violations).toEqual([]);
@@ -192,25 +205,67 @@ test("shows pinned learning content and enforces member and cohort access", asyn
     await page.getByRole("button", { name: "Use plain textarea" }).click();
     const source = page.getByRole("textbox", { name: "Source code" });
     await expect(source).toHaveValue("console.log(1);");
+    await source.press("Control+k");
+    await expect(page.getByRole("dialog", { name: "Find a page" })).toHaveCount(0);
     await source.fill("console.log(2);");
     await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
     await page.reload();
     await page.getByRole("button", { name: "Use plain textarea" }).click();
     await expect(source).toHaveValue("console.log(2);");
-    await expect(page.getByText("Code evaluation is unavailable. You can save your draft.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Finalize submission" })).toBeDisabled();
+    await expect(page.getByText("Manual review only", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Submit for review" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: /Run samples|Run custom input/ })).toHaveCount(0);
     const codeSubmissionId = new URL(page.url()).pathname.split("/").at(-1);
     await db.query(`insert into evaluations (id, assignment_revision_id, submission_id, user_id, kind, language, source_snapshot, custom_input)
       values ($1, $2, $3, $4, 'PRACTICE', 'javascript', 'console.log(2);', '')`, [practice, codeRevision, codeSubmissionId, student]);
     await db.query("insert into evaluation_case_runs (id, evaluation_id, position) values ($1, $2, 1)", [practiceCase, practice]);
     await page.reload();
     await expect(page.getByRole("status").filter({ hasText: /^Queued$/ })).toBeVisible();
+    expect((await page.request.post(`/api/v1/evaluations/${practice}/refresh`, { headers: { Origin: origin } })).status()).toBe(503);
     await db.query("update evaluations set state = 'RUNNING', started_at = now() where id = $1", [practice]);
     await expect(page.getByRole("status").filter({ hasText: /^Running$/ })).toBeVisible();
     await db.query("update evaluation_case_runs set state = 'PASSED', stdout = '2', cpu_ms = 10, memory_kib = 64 where id = $1", [practiceCase]);
     await db.query("update evaluations set state = 'COMPLETED', completed_at = now() where id = $1", [practice]);
     await expect(page.getByText("Executed · 10 ms · 64 KiB")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Results", exact: true })).toBeVisible();
+
+    // When the calendar is empty the overview can take the owner straight back to their draft.
+    await db.query(`update club_sessions set starts_at = now() - interval '2 hours',
+      ends_at = now() - interval '1 hour', status = 'COMPLETED' where id = $1`, [upcoming]);
+    await db.query("update assignments set due_at = null where id = $1", [codeAssignment]);
+    await page.goto(`/app?cohort=${cohort}`);
+    const resume = page.getByRole("link", { name: "Continue draft" });
+    await expect(resume).toHaveAttribute("href", `/app/assignments/${codeAssignment}/work/${codeSubmissionId}`);
+    await expect(page.getByText("No upcoming sessions are scheduled.")).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: "Code exercise" })).toContainText("No deadline");
+    const workTitles = page.getByRole("listitem").filter({ hasText: /Fixture assignment|Code exercise/ }).getByRole("heading");
+    await expect(workTitles).toHaveText(["Fixture assignment", "Code exercise"]);
+    const bar = page.getByRole("progressbar", { name: "Engineering practice assignments submitted" });
+    await expect(bar).toHaveAttribute("value", "1");
+    await expect(bar).toHaveAttribute("max", "2");
+    await resume.click();
+    await expect(page.getByRole("heading", { name: "Results", exact: true })).toBeVisible();
+
+    await db.query("update assignments set due_at = (select due_at from assignments where id = $1) where id = $2",
+      [assignment, codeAssignment]);
+    await page.goto(`/app?cohort=${cohort}`);
+    await expect(workTitles).toHaveText(["Code exercise", "Fixture assignment"]);
+
+    // Retrying submitted work must not erase the earlier submission from either count.
+    await db.query("update assignments set max_attempts = 2 where id = $1", [assignment]);
+    await page.goto(`/app/assignments/${assignment}`);
+    await page.getByRole("button", { name: "Start draft" }).click();
+    await page.waitForURL(`**/assignments/${assignment}/work/*`);
+    await page.goto(`/app?cohort=${cohort}`);
+    await expect(bar).toHaveAttribute("value", "1");
+    await page.goto(`${root}/progress`);
+    await expect(page.getByText("1 of 2 assignments submitted")).toBeVisible();
+
+    await db.query("update club_sessions set status = 'CANCELLED' where id = $1", [upcoming]);
+    await page.goto(`/app?cohort=${cohort}`);
+    await expect(resume).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "All assignments" })).toHaveAttribute("href", `${root}/assignments`);
+    await db.query("update club_sessions set status = 'COMPLETED' where id = $1", [upcoming]);
 
     const peerEnrolment = randomUUID();
     await db.query("insert into cohort_enrolments (id, cohort_id, user_id, created_by_user_id) values ($1, $2, $3, $3)", [peerEnrolment, cohort, other]);
@@ -223,6 +278,7 @@ test("shows pinned learning content and enforces member and cohort access", asyn
     await db.query("update cohort_enrolments set status = 'COMPLETED', completed_at = now() where cohort_id = $1", [cohort]);
     await page.goto(`/app?cohort=${cohort}`);
     await expect(page.getByText("Read-only learning history")).toBeVisible();
+    await expect(resume).toHaveCount(0);
     await page.goto(`${root}/assignments`);
     await expect(page.getByRole("heading", { name: "Fixture assignment" })).toBeVisible();
     await db.query("update cohort_enrolments set status = 'WITHDRAWN', completed_at = null, withdrawn_at = now() where cohort_id = $1", [cohort]);

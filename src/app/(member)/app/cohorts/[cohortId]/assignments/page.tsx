@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { pageCursor } from "@/app/(public)/data";
 import { listAssignments } from "@/server/modules/assignments/service";
+import { listSessions } from "@/server/modules/curriculum/sessions";
 import { idParam, pinnedRoadmaps, progressByAssignment, readResource, requireCohortPage, requireMemberPage, trackFilter, weekFilter } from "../../../data";
-import { AssignmentList, Filters, WeekFilter } from "../../../learning";
-import { PageLinks, Workspace } from "../../../workspace";
+import { AssignmentList, AssignmentReleaseNote, Filters, WeekFilter } from "../../../learning";
+import { PageLinks, panel, Workspace } from "../../../workspace";
 
 export const metadata: Metadata = { title: "Assignments" };
 
@@ -22,6 +23,11 @@ export default async function AssignmentsPage({ params, searchParams }: PageProp
     track, week, status, limit: 20, after: pageCursor(cursor), publishedOnly: true,
   }));
   const progress = await progressByAssignment(account, id, data.map((item) => item.id));
+  const filtered = Boolean(track || week || status || cursor);
+  const awaitingRelease = !data.length && !filtered && cohort.status === "ACTIVE";
+  const upcoming = awaitingRelease ? await readResource(listSessions(account.db, account.access, id, {
+    limit: 1, status: "PLANNED", from: new Date(), earliestFirst: true, publishedOnly: true,
+  })) : null;
   return (
     <Workspace account={account} cohort={cohort} current="assignments" title="Assignments">
       <Filters path={path} tracks={tracks} track={track}>
@@ -35,7 +41,8 @@ export default async function AssignmentsPage({ params, searchParams }: PageProp
         </label>
       </Filters>
       {data.length ? <AssignmentList assignments={data} progress={progress} tracks={tracks} />
-        : <p className="text-muted">{track || week || status ? "No assignments match these filters." : "No published assignments yet."}</p>}
+        : awaitingRelease ? <section className={panel}><AssignmentReleaseNote enrolment={cohort} next={upcoming?.data[0]} /></section>
+        : <p className="text-muted">{filtered ? "No assignments match these filters." : "No released assignments."}</p>}
       <PageLinks path={path} nextCursor={nextCursor} search={{ cursor, track, week: week?.toString(), status }} />
     </Workspace>
   );

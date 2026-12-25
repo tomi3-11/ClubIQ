@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "@fontsource-variable/inter";
-import "@fontsource-variable/space-grotesk";
 import "@/styles/globals.css";
 import { RevalidatePrivatePage } from "./revalidate-private-page";
 

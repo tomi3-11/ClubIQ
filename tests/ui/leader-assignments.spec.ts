@@ -91,12 +91,117 @@ test("assignment authors and students share published work, attempts and reviews
     await page.goto(code);
     await expect(page.getByText("Public fixture", { exact: true })).toBeVisible();
     expect(await page.content()).not.toContain(hidden);
-    await expect(page.getByText("Code publication requires a configured evaluator.")).toBeVisible();
+    await expect(page.getByText(/Manual review only/)).toBeVisible();
+    await publish();
     await logIn(1);
     expect((await page.goto(`${code}/tests`))?.status()).toBe(404);
     const testApi = await page.request.get(`/api/v1/admin/assignment-revisions/${code.split("/").at(-1)}/test-cases`);
     expect(testApi.status()).toBe(403);
     expect(await testApi.text()).not.toContain(hidden);
+
+    await test.step("submit code to a leader without execution or access to hidden cases", async () => {
+      const path = code.split("/revisions/")[0];
+      const memberPath = path.replace("/admin/", "/app/");
+      await page.goto(memberPath);
+      await expect(page.getByText("Manual review only")).toBeVisible();
+      expect(await page.content()).not.toContain(hidden);
+      await page.getByRole("combobox", { name: "Language" }).selectOption("python");
+      await page.getByRole("button", { name: "Start draft" }).click();
+      await page.getByRole("button", { name: "Use plain textarea" }).click();
+      const source = "name = input()\nprint(name)\n" + "\n".repeat(78) + "# <img src=x> literal text";
+      await page.getByRole("textbox", { name: "Source code" }).fill(source);
+      const id = new URL(page.url()).pathname.split("/").at(-1);
+      const api = `/api/v1/submissions/${id}`;
+      const run = await page.request.post(`${api}/runs`, { headers: { Origin: origin }, data: { mode: "SAMPLE", language: "python" } });
+      expect(run.status()).toBe(503);
+      expect(await run.text()).toContain("manual only");
+      await page.getByRole("button", { name: "Submit for review" }).click();
+      await expect(page.getByRole("dialog")).toContainText("review your code manually");
+      await page.getByRole("button", { name: "Confirm submission" }).click();
+      await expect(page.getByText("Awaiting manual review")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Use plain textarea" })).toBeEnabled();
+      await page.getByRole("button", { name: "Use plain textarea" }).click();
+      await expect(page.getByLabel("Source code", { exact: true })).toHaveValue(source);
+      await expect(page.getByLabel("Source code", { exact: true })).not.toBeEditable();
+      expect((await db.query("select id from evaluations where submission_id = $1", [id])).rows).toHaveLength(0);
+      expect(await page.content()).not.toContain(hidden);
+
+      const leaderPage = await context.newPage();
+      await logIn(0);
+      await leaderPage.setViewportSize({ width: 390, height: 844 });
+      await leaderPage.goto(`${path}/submissions`);
+      await leaderPage.getByRole("link", { name: "Review attempt 1 for Assignment student" }).click();
+      await expect(leaderPage.getByText("Manual review only")).toBeVisible();
+      const listing = leaderPage.getByRole("region", { name: "Numbered source code" });
+      await expect(listing.locator("code").nth(1)).toHaveText("print(name)");
+      const retry = await leaderPage.request.post(`/api/v1/admin/submissions/${id}/retry-evaluation`, { headers: { Origin: origin } });
+      expect(retry.status()).toBe(503);
+      await leaderPage.getByRole("button", { name: "Add comment on line 2", exact: true }).click();
+      const comment = leaderPage.getByRole("textbox", { name: "Comment on line 2" });
+      await expect(comment).toBeFocused();
+      await comment.fill("Nice output.");
+      await leaderPage.getByRole("button", { name: "Done", exact: true }).click();
+      await leaderPage.getByRole("button", { name: "Edit comment on line 2" }).click();
+      await comment.fill("Keep this output format.");
+      await leaderPage.getByRole("button", { name: "Next lines" }).click();
+      await expect(listing.locator("code").last()).toHaveText("# <img src=x> literal text");
+      await expect(listing.locator("img")).toHaveCount(0);
+      await leaderPage.getByRole("button", { name: "Add comment on line 81" }).click();
+      await leaderPage.getByRole("button", { name: "Remove", exact: true }).click();
+      await leaderPage.getByRole("button", { name: "Add comment on line 81" }).click();
+      await leaderPage.getByRole("textbox", { name: "Comment on line 81" }).fill("This is safe as a comment.");
+      const notes = "Clear solution.\nTry reading more than one name.";
+      await leaderPage.getByLabel("Extra notes", { exact: true }).fill(notes);
+      await leaderPage.getByLabel("Score", { exact: true }).fill("17");
+      expect(await leaderPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await leaderPage.getByRole("button", { name: "Publish review" }).click();
+      await expect(leaderPage.getByRole("status").filter({ hasText: "Review published" })).toBeVisible();
+      await expect(leaderPage.getByText("Score 17 / 20")).toBeVisible();
+
+      await logIn(1);
+      await page.getByRole("button", { name: "Check for review" }).click();
+      const evaluation = page.getByRole("region", { name: "Evaluation", exact: true });
+      await expect(evaluation.getByText("Reviewed by Assignment leader")).toBeVisible();
+      await expect(evaluation.locator("time")).toContainText("EAT");
+      await expect(evaluation.getByText("Keep this output format.")).toBeVisible();
+      await evaluation.getByLabel("Jump to comment").selectOption("81");
+      await expect(evaluation.getByText("This is safe as a comment.")).toBeVisible();
+      await evaluation.getByRole("tab", { name: "Extra notes" }).click();
+      await expect(evaluation.getByRole("tabpanel")).toHaveText(notes);
+      await expect(evaluation.getByRole("button", { name: /Add comment|Edit comment/ })).toHaveCount(0);
+      const data = (await (await page.request.get(api)).json()).data;
+      expect(data).toMatchObject({ sourceCode: source, status: "GRADED", finalScore: 17, reviews: [
+        { type: "MANUAL", reviewerName: "Assignment leader", notes, createdAt: data.gradedAt },
+      ] });
+
+      await logIn(0);
+      await leaderPage.getByRole("button", { name: "Edit review" }).click();
+      const privateReason = "Correction visible only to leadership";
+      await leaderPage.getByLabel("Reason for correction").fill(privateReason);
+      await leaderPage.getByLabel("Score", { exact: true }).fill("19");
+      await leaderPage.getByLabel("Extra notes", { exact: true }).fill("");
+      await leaderPage.getByRole("button", { name: "Publish correction" }).click();
+      await leaderPage.getByRole("button", { name: "Confirm correction" }).click();
+      await expect(leaderPage.getByText("Score 19 / 20")).toBeVisible();
+      await leaderPage.close();
+      await logIn(1);
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.goto(memberPath);
+      await page.getByRole("link", { name: /View review/ }).click();
+      await expect(evaluation.getByRole("combobox", { name: "Review history" })).toHaveValue("0");
+      await expect(evaluation.getByText("Keep this output format.")).toBeVisible();
+      expect(await page.content()).not.toContain(privateReason);
+      expect(await (await page.request.get(api)).text()).not.toContain(privateReason);
+      await evaluation.getByRole("combobox", { name: "Review history" }).selectOption("1");
+      await evaluation.getByRole("tab", { name: "Extra notes" }).click();
+      await expect(evaluation.getByRole("tabpanel")).toHaveText(notes);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.goto(memberPath);
+      await page.getByRole("button", { name: "Start draft" }).click();
+      await expect(evaluation.getByRole("link", { name: "Review of attempt 1" })).toBeVisible();
+      await expect(evaluation.getByText("Keep this output format.")).toBeVisible();
+      await page.setViewportSize({ width: 1280, height: 900 });
+    });
 
     await logIn(0);
     const report = await create("Short reflection", "REPORT");
@@ -178,7 +283,7 @@ test("assignment authors and students share published work, attempts and reviews
     expect(stored.headers()["cache-control"]).toBe("private, no-store");
     expect((await stored.json()).data).toMatchObject({ status: "GRADED", finalScore: 19, attemptNumber: 1 });
     await page.goto(`/app/cohorts/${cohort}/progress`);
-    await expect(page.getByText("1 of 2 assignments submitted")).toBeVisible();
+    await expect(page.getByText("2 of 3 assignments submitted")).toBeVisible();
   } finally {
     try {
       const attempts = "select s.id from submissions s join assignments a on a.id = s.assignment_id where a.session_id = $1";

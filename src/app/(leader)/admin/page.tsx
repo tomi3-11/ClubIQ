@@ -1,13 +1,19 @@
+import {
+  BookOpenText, CalendarDays, ChartNoAxesColumn, ChevronRight, ClipboardCheck, Inbox, LockKeyhole, LockKeyholeOpen,
+  GraduationCap, ListChecks, UserRound, Users,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { optionalId } from "@/app/(member)/app/data";
-import { WorkspaceTime } from "@/app/(member)/app/learning";
+import { SessionTime } from "@/app/(member)/app/learning";
+import { OverviewLink, Spotlight } from "@/app/(member)/app/overview";
+import styles from "@/app/(member)/app/overview.module.css";
 import { ButtonLink } from "@/components/ui/button";
 import { reviewApplications } from "@/server/modules/admissions/applications";
 import { listSessions } from "@/server/modules/curriculum/sessions";
 import { cohortFor, cohortsFor, requireLeaderPage } from "./data";
-import { AdminFilters, AdminPage, FilterSelect, panel, StateLabel } from "./presentation";
+import { AdminDate, AdminPage } from "./presentation";
 
 export const metadata: Metadata = { title: "Leadership overview" };
 
@@ -22,11 +28,10 @@ export default async function LeaderOverview({ searchParams }: PageProps<"/admin
   if (!selected) {
     return (
       <AdminPage current="overview" title="Leadership overview">
-        <section className={panel}>
-          <h2>No cohorts yet</h2>
-          <div className="flex flex-wrap gap-3"><ButtonLink href="/admin/semesters">Manage semesters</ButtonLink>
-            <ButtonLink href="/admin/cohorts/new" variant="outline">Create cohort</ButtonLink></div>
-        </section>
+        <Spotlight leader label="Cohorts" icon={GraduationCap} title="No cohorts yet" href="/admin/cohorts/new" action="Create cohort">
+          <p>Choose a semester for your first cohort.</p>
+        </Spotlight>
+        <OverviewLink href="/admin/semesters">Manage semesters</OverviewLink>
       </AdminPage>
     );
   }
@@ -38,44 +43,70 @@ export default async function LeaderOverview({ searchParams }: PageProps<"/admin
     }),
   ]);
   const next = sessions.data[0];
+  const root = `/admin/cohorts/${selected.id}`;
+  const lifecycle = selected.lifecycle.slice(0, 1) + selected.lifecycle.slice(1).toLowerCase();
+  const Registration = selected.registrationOpen ? LockKeyholeOpen : LockKeyhole;
+  const enrolled = details.counts.activeEnrolments;
+  const tools = [
+    { label: "Assignments and submissions", href: `/admin/assignments?cohort=${selected.id}`, icon: ListChecks },
+    { label: "Session reports", href: `/admin/reports?cohortId=${selected.id}`, icon: BookOpenText },
+    { label: "Attendance", href: `/admin/attendance?cohort=${selected.id}`, icon: ClipboardCheck },
+  ];
   return (
-    <AdminPage current="overview" cohortId={selected.id} title="Leadership overview">
-      <AdminFilters path="/admin">
-        <FilterSelect name="cohort" label="Cohort" value={selected.id} all="Default cohort"
-          options={cohorts.map(({ id, name }) => ({ value: id, label: name }))} />
-      </AdminFilters>
-      <section className={`${panel} surface-inverse`}>
-        <h2>{selected.name}</h2>
-        <p>{selected.lifecycle.slice(0, 1)}{selected.lifecycle.slice(1).toLowerCase()} · {selected.registrationOpen ? "Registration open" : "Registration closed"}</p>
-        <p className="text-inverse-muted">{details.counts.activeEnrolments}{details.capacity !== null && ` of ${details.capacity}`} active enrolments</p>
-        <ButtonLink href={`/admin/cohorts/${selected.id}`} variant="accent" className="w-fit">Manage cohort</ButtonLink>
-      </section>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className={panel}>
-          <h2>Pending applications</h2>
-          {applications.data.length ? <ul className="m-0 grid list-none gap-3 p-0">
-            {applications.data.map((application) => <li key={application.id} className="flex flex-wrap items-center justify-between gap-2">
-              <Link href={`/admin/applications/${application.id}`}>{("fullName" in application && application.fullName) || "Review application"}</Link>
-              <StateLabel value={application.status} />
+    <AdminPage current="overview" cohortId={selected.id} title="Leadership overview"
+      action={<ButtonLink href={`${root}/progress`} variant="outline" className={styles.headerAction}>
+        <ChartNoAxesColumn size={17} aria-hidden="true" />View cohort progress
+      </ButtonLink>}>
+      <Spotlight leader label={`${lifecycle} cohort`} icon={GraduationCap} title={selected.name}
+        href={root} action="Manage cohort">
+        <div><Users size={16} aria-hidden="true" />
+          <p>{enrolled}{details.capacity !== null && ` of ${details.capacity}`} active {enrolled === 1 && details.capacity === null ? "enrolment" : "enrolments"}</p>
+        </div>
+        <div><Registration size={16} aria-hidden="true" />{selected.registrationOpen ? "Registration open" : "Registration closed"}</div>
+      </Spotlight>
+      <div className={styles.columns} data-queue={applications.data.length < 4 ? "short" : "full"}>
+        <section className={styles.panel}>
+          <div className={styles.panelHeading}>
+            <h2>Pending applications</h2>
+            <OverviewLink href={`/admin/applications?cohort=${selected.id}&status=PENDING`} compact="Review">Open review queue</OverviewLink>
+          </div>
+          {applications.data.length ? <ul className={styles.applications}>
+            {applications.data.map(application => <li key={application.id}>
+              <Link href={`/admin/applications/${application.id}`}>
+                <span className={styles.tile}><UserRound size={17} aria-hidden="true" /></span>
+                <span>{("fullName" in application && application.fullName) || "Review application"}</span>
+                <span><span className="sr-only">Submitted </span><AdminDate value={application.submittedAt} /></span>
+                <ChevronRight size={17} aria-hidden="true" />
+              </Link>
             </li>)}
-          </ul> : <p className="text-muted">No pending applications.</p>}
-          <Link href={`/admin/applications?cohort=${selected.id}&status=PENDING`} className="w-fit underline">Open review queue</Link>
+          </ul> : <div className={styles.emptyQueue}>
+            <span className={styles.tile}><Inbox size={20} aria-hidden="true" /></span>
+            <p>No pending applications.</p>
+          </div>}
         </section>
-        <section className={panel}>
+        <section className={styles.panel}>
           <h2>Next published session</h2>
-          {next ? <><p className="font-semibold">{next.title}</p><p><WorkspaceTime value={next.startsAt} /></p></>
-            : <p className="text-muted">No upcoming published sessions.</p>}
-          <Link href={`/admin/cohorts/${selected.id}/progress`} className="w-fit underline">View cohort progress</Link>
+          <div className={styles.nextSession}>
+            <span className={styles.tile}><CalendarDays size={20} aria-hidden="true" /></span>
+            {next ? <div className={styles.summary}>
+              <h3><Link href={`/admin/sessions/${next.id}`}>{next.title}</Link></h3>
+              <p>{next.track.name} · Week {next.week}</p>
+              <p><SessionTime session={next} /></p>
+            </div> : <p>No upcoming published sessions.</p>}
+          </div>
+          <OverviewLink href={`/admin/sessions?cohort=${selected.id}`}>Manage sessions</OverviewLink>
+        </section>
+        <section className={styles.panel}>
+          <h2>Review cohort work</h2>
+          <nav aria-label="Cohort review tools" className={styles.tools}>
+            {tools.map(({ label, href, icon: Icon }) => (
+              <Link key={href} href={href}>
+                <Icon size={18} aria-hidden="true" />{label}<ChevronRight size={16} aria-hidden="true" />
+              </Link>
+            ))}
+          </nav>
         </section>
       </div>
-      <section className={panel}>
-        <h2>Review cohort work</h2>
-        <nav aria-label="Cohort review tools" className="flex flex-wrap gap-3">
-          <ButtonLink href={`/admin/assignments?cohort=${selected.id}`} variant="outline">Assignments and submissions</ButtonLink>
-          <ButtonLink href={`/admin/reports?cohortId=${selected.id}`} variant="outline">Session reports</ButtonLink>
-          <ButtonLink href={`/admin/attendance?cohort=${selected.id}`} variant="outline">Attendance</ButtonLink>
-        </nav>
-      </section>
     </AdminPage>
   );
 }

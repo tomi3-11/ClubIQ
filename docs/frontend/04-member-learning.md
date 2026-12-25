@@ -47,11 +47,13 @@ List with filters track, week, date/status; simple list/grouped by week or sched
 
 ## Assignments list
 
+Scheduled work becomes visible only at its release time. For active enrolments with no released work, explain this on the overview and unfiltered assignments page. Link to the next published session when available. Keep future assignment details private.
+
 Title + cohort/track filters, week and status filters based on API, real count if known. Table/list columns title, track/week, due, kind (Code / Report / Project), own status/score if graded, action. Labels "Start", "Continue draft", "View submission" correspond to backend state and permission. Closed/archived/completed are read-only, not actionable, except allowed result viewing. Grade score shown as score/max, no arbitrary percentage if no denominator. Use no unreturned problem difficulty or arbitrary point ranks. Filter empty state resets filters. F05 implements detail and workspace.
 
 ## Progress
 
-Track selector and date/scope as supported. Overall completed/total published applicable work, latest attempt and best graded score from backend, weekly table or accessible progress strips labeled with real numerator/denominator. No assignments → "No published assignments yet" rather than 0% failed. Attendance tab/list with Present/Absent/Excused/Late/Unrecorded (missing record not absent), actual session date/topic. Only own history. Use counts where appropriate; chart optional only if genuine comparison, with accessible table and explicit units.
+Track selector and date/scope as supported. Overall completed/total published applicable work, latest attempt and best graded score from backend, weekly table or accessible progress strips labeled with real numerator/denominator. With no released assignments, explain that there is no progress to track yet. Attendance tab/list with Present/Absent/Excused/Late/Unrecorded (missing record not absent), actual session date/topic. Only own history. Use counts where appropriate; chart optional only if genuine comparison, with accessible table and explicit units.
 
 ## Reports and directory
 

@@ -1,0 +1,96 @@
+.trigger, .field, .results a, .hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.trigger {
+  margin-inline-start: auto;
+  min-block-size: var(--target);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  padding-inline: var(--space-3);
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: var(--text-compact);
+  flex: none;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+.trigger:hover { border-color: var(--control-border); background: var(--surface-subtle); }
+.trigger kbd, .hint kbd {
+  background: var(--surface);
+  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  font: 500 var(--text-mono)/1.35 var(--font-body);
+}
+.trigger kbd { margin-inline-start: clamp(0rem, 4vw - 2rem, 4rem); }
+.finder.finder {
+  container-type: inline-size;
+  inset: min(14dvh, 7rem) 0 auto;
+  margin-inline: auto;
+  inline-size: min(32rem, 100% - var(--space-6));
+  max-block-size: 80dvh;
+  border-radius: var(--radius-card);
+  padding: 0;
+  font-size: var(--text-compact);
+}
+.field {
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  border-block-end: 1px solid var(--border);
+}
+.field input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  font-size: 1rem;
+  block-size: var(--target);
+}
+.field input::placeholder { color: var(--muted); }
+.field input:focus-visible { outline: none; }
+.field:has(input:focus-visible) { box-shadow: inset 0 -2px var(--focus); }
+.results {
+  max-block-size: min(45dvh, 23rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: var(--space-2);
+}
+.results a {
+  padding: var(--space-3);
+  min-block-size: var(--target);
+  border-radius: var(--radius-control);
+  text-decoration: none;
+  font-weight: 550;
+}
+.results a span { color: var(--muted); font-size: var(--text-mono); font-weight: 400; }
+.results a[aria-selected=true] { background: var(--surface-subtle); }
+.results a svg:nth-of-type(2) { margin-inline-start: auto; }
+.empty { color: var(--muted); text-align: center; padding: var(--space-5) var(--space-5) var(--space-8); }
+.hint {
+  gap: var(--space-1);
+  border-block-start: 1px solid var(--border);
+  padding: var(--space-3) var(--space-5);
+  font-size: var(--text-mono);
+  color: var(--muted);
+  background: var(--canvas);
+}
+.hint kbd:nth-child(n+3) { margin-inline-start: var(--space-3); }
+@container (width < 60rem) {
+  .trigger { border: 0; background: transparent; color: var(--ink); padding: 0; inline-size: var(--target); justify-content: center; }
+  .trigger span, .trigger kbd { display: none; }
+}
+@media (width < 40rem), (height < 30rem) {
+  .finder.finder { inset-block-start: var(--space-3); max-block-size: calc(100dvh - var(--space-6)); }
+  .hint { display: none; }
+}
+@container (width < 19rem) {
+  .field, .results a { gap: var(--space-2); padding: var(--space-2); }
+  .field > svg, .results a span, .results a svg:nth-of-type(2), .hint { display: none; }
+  .field button { min-inline-size: max(44px, 1.5rem); }
+}
+@container (width < 12rem) {
+  .results a { padding-inline: var(--space-1); }
+  .results a svg { display: none; }
+}

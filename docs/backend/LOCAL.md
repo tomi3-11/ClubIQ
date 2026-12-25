@@ -4,8 +4,11 @@ The app lives at the repository root. It uses Node.js 24, npm, and PostgreSQL 17
 
 ## Docker
 
+The commands below use the provider settings in `.env.local`. Keep passing the file on subsequent starts, including rebuilds. If you have no provider settings yet, omit `--env-file .env.local` for a database and application with external sign-in disabled. Running Compose without the file can replace a working app container with one that has no providers.
+
+
 ```sh
-docker compose -f compose.overhaul.yaml up --build --wait
+docker compose --env-file .env.local -f compose.overhaul.yaml up --build --wait
 curl --fail http://localhost:3000/api/v1/health
 ```
 
@@ -21,10 +24,10 @@ The first command reapplies any pending migrations. The second stops the local s
 To run the frontend in development mode alongside the production-mode app, enable the preview profile.
 
 ```sh
-docker compose -f compose.overhaul.yaml --profile preview up --build --wait
+docker compose --env-file .env.local -f compose.overhaul.yaml --profile preview up --build --wait
 ```
 
-Open `http://localhost:3100/`. The preview uses the local Compose database. Set `CLUBIQ_PREVIEW_PORT` if port 3100 is occupied. Include `--profile preview` when bringing down both services.
+Open `http://localhost:3100/`. The preview uses the local Compose database. Run `npm run demo:seed` once to prepare the [Demo mode switch](../frontend/LOCAL-DEMO.md). Set `CLUBIQ_LOCAL_DEMO=0` when starting the preview to disable it. Set `CLUBIQ_PREVIEW_PORT` if port 3100 is occupied. Include `--profile preview` when bringing down both services.
 
 ## Run the checks
 

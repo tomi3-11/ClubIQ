@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { readPages, readResource } from "@/app/(member)/app/data";
@@ -35,13 +36,13 @@ export function memberCursor(value?: string) {
   }
 }
 
-export function cohortsFor(account: AdminAccount) {
-  return readPages((filter) => listCohorts(account.db, account.access, filter));
-}
+export const cohortsFor = cache((account: AdminAccount) =>
+  readPages((filter) => listCohorts(account.db, account.access, filter)),
+);
 
-export function semestersFor(account: AdminAccount) {
-  return readPages((filter) => listSemesters(account.db, account.access, filter));
-}
+export const semestersFor = cache((account: AdminAccount) =>
+  readPages((filter) => listSemesters(account.db, account.access, filter)),
+);
 
 export function cohortFor(account: AdminAccount, id: string) {
   return readResource(getCohort(account.db, account.access, id));

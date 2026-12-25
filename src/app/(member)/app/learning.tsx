@@ -1,3 +1,4 @@
+import { Blocks, BookOpenText, CodeXml, FileText } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { listAssignments } from "@/server/modules/assignments/service";
@@ -5,7 +6,9 @@ import type { ownProgress } from "@/server/modules/assignments/progress";
 import type { listSessions } from "@/server/modules/curriculum/sessions";
 import type { listReports } from "@/server/modules/reports/service";
 import { Button, ButtonLink } from "@/components/ui/button";
-import type { TrackOption } from "./data";
+import { springIntake } from "@/shared/programme";
+import type { Enrolment, TrackOption } from "./data";
+import styles from "./overview.module.css";
 
 type Assignment = Awaited<ReturnType<typeof listAssignments>>["data"][number];
 type Progress = Awaited<ReturnType<typeof ownProgress>>["data"][number];
@@ -23,6 +26,7 @@ const attemptLabels = {
   EVALUATION_FAILED: "Evaluation unavailable", GRADED: "Graded",
 } as const;
 const assignmentKinds = { CODE: "Code", REPORT: "Report", PROJECT: "Project" } as const;
+const assignmentIcons = { CODE: CodeXml, REPORT: FileText, PROJECT: Blocks };
 
 export function WorkspaceTime({ value }: { value: string }) {
   return <time dateTime={value}>{schedule.format(new Date(value))} EAT</time>;
@@ -81,26 +85,55 @@ export function AttemptStatus({ progress }: { progress?: Progress }) {
   );
 }
 
-export function AssignmentList({ assignments, progress, tracks }: {
+export function submittedCount(entries: Progress[]) {
+  // A new draft gets the number of finalized attempts plus one.
+  return entries.filter(({ latestAttempt }) =>
+    latestAttempt && (latestAttempt.submittedAt || latestAttempt.attemptNumber > 1)
+  ).length;
+}
+
+export function AssignmentReleaseNote({ enrolment, next }: { enrolment: Enrolment; next?: Session }) {
+  return (
+    <div className="grid gap-2">
+      <p className="font-semibold">No assignments released yet.</p>
+      <p className="text-muted">
+        {enrolment.cohort.slug === springIntake.slug
+          ? "Spring 2027 assignments normally open when each session starts."
+          : "Assignments appear here once their release time arrives."}
+      </p>
+      {next && <p>
+        <Link className="underline" href={`/app/sessions/${next.id}`}>Next session</Link>
+        {" · "}<WorkspaceTime value={next.startsAt} />
+      </p>}
+    </div>
+  );
+}
+
+export function AssignmentList({ assignments, progress, tracks, overview }: {
   assignments: Assignment[];
   progress: ReadonlyMap<string, Progress>;
   tracks?: TrackOption[];
+  overview?: boolean;
 }) {
   return (
-    <ul className="m-0 grid list-none gap-3 p-0">
+    <ul className={overview ? undefined : "m-0 grid list-none gap-3 p-0"}>
       {assignments.map((item) => {
         const own = progress.get(item.id);
         const latest = own?.latestAttempt;
         const name = tracks?.find((track) => track.slug === item.track)?.name ?? item.track;
+        const Icon = item.kind ? assignmentIcons[item.kind] : FileText;
         return (
-          <li key={item.id} className="grid gap-2 rounded-xl border border-border bg-surface p-4 sm:grid-cols-[1fr_auto]">
-            <div className="grid gap-1">
-              <h3 className="break-words"><Link href={`/app/assignments/${item.id}`} className="underline">{item.title}</Link></h3>
-              <p className="text-sm text-muted">{name} · Week {item.week}{item.kind && ` · ${assignmentKinds[item.kind]}`}</p>
-              {item.dueAt && <p className="text-sm">Due <WorkspaceTime value={item.dueAt} /></p>}
+          <li key={item.id} className={overview ? styles.workRow : "grid gap-2 rounded-xl border border-border bg-surface p-4 sm:grid-cols-[1fr_auto]"}>
+            {overview && <span className={styles.tile} data-kind={item.kind}><Icon size={20} aria-hidden="true" /></span>}
+            <div className={overview ? styles.summary : "grid gap-1"}>
+              <h3><Link href={`/app/assignments/${item.id}`}>{item.title}</Link></h3>
+              <p className={overview ? undefined : "text-sm text-muted"}>{name} · Week {item.week}{item.kind && ` · ${assignmentKinds[item.kind]}`}</p>
+              <p className={overview ? undefined : "text-sm"}>
+                {item.dueAt ? <>Due <WorkspaceTime value={item.dueAt} /></> : "No deadline"}
+              </p>
             </div>
-            <div className="grid content-start gap-1 text-sm">
-              <p className="font-semibold"><AttemptStatus progress={own} /></p>
+            <div className={overview ? styles.result : "grid content-start gap-1 text-sm"}>
+              <p className={overview ? styles.state : "font-semibold"} data-status={latest?.status}><AttemptStatus progress={own} /></p>
               {latest?.finalScore != null && (
                 <p>Score {latest.finalScore}{latest.revisionId === item.currentRevisionId && own?.maxScore != null ? ` / ${own.maxScore}` : " points"}</p>
               )}
@@ -114,12 +147,13 @@ export function AssignmentList({ assignments, progress, tracks }: {
   );
 }
 
-export function ReportList({ reports }: { reports: Report[] }) {
+export function ReportList({ reports, overview }: { reports: Report[]; overview?: boolean }) {
   return (
-    <ul className="m-0 grid list-none gap-3 p-0">
+    <ul className={overview ? undefined : "m-0 grid list-none gap-3 p-0"}>
       {reports.map(({ id, revision }) => revision && (
-        <li key={id} className="grid gap-2 rounded-xl border border-border bg-surface p-4">
-          <h3 className="break-words"><Link href={`/app/reports/${id}`} className="underline">{revision.title}</Link></h3>
+        <li key={id} className={overview ? styles.report : "grid gap-2 rounded-xl border border-border bg-surface p-4"}>
+          {overview && <span className={styles.tile}><BookOpenText size={19} aria-hidden="true" /></span>}
+          <h3><Link href={`/app/reports/${id}`}>{revision.title}</Link></h3>
           <p className="break-words text-muted">{revision.summary}</p>
           {revision.publishedAt && <p className="text-sm text-muted"><WorkspaceTime value={revision.publishedAt} /></p>}
         </li>

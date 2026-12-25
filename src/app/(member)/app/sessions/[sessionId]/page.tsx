@@ -41,7 +41,7 @@ export default async function SessionPage({ params }: PageProps<"/app/sessions/[
       <section className={panel}>
         <h2>Assignments</h2>
         {assignments.length ? <AssignmentList assignments={assignments} progress={progress} tracks={[session.track]} />
-          : <p className="text-muted">No published assignments for this session.</p>}
+          : <p className="text-muted">No assignments have been released for this session.</p>}
       </section>
       <section className={panel}>
         <h2>Reports</h2>

@@ -30,7 +30,7 @@ Read `docs/frontend/README.md`, `01-design-system.md`, `02-shell-routing.md` and
 | Control boundary | #778C7D | Inputs/interactive outlines |
 
 - [ ] V01. All pages use shared semantic design tokens, not conflicting page-specific palettes; no white text on lime.
-- [ ] V02. Display/headings Space Grotesk, body/UI Inter, technical labels/code monospace (or documented approved equivalent); public display 40–80px responsive; workspace page heading 30–36px desktop, standard controls/body 14–16px.
+- [ ] V02. Public pages use 'Space Grotesk', Arial, sans-serif throughout, with responsive display type up to 88px in the Home hero. Workspaces use Space Grotesk for headings, Inter for body and controls, and monospace for code. Desktop workspace headings are 30–36px and standard controls and body text are 14–16px.
 - [ ] V03. Public surface has airy spacing, readable max-width, thin borders, pill CTA/filter controls, restrained sage/lime sections. Private surface uses compact form/table/panel layout, consistent 8–16px rounding and clear hierarchy.
 - [ ] V04. Avoid gradient dashboards, excess shadows, ornamental badges/numbers, repeated explanatory copy, stock-photo admin cards, repeated oversized marketing headlines, fake statistics, unapproved logos or images. Use approved assets only.
 - [ ] V05. Primary/secondary/destructive actions are clearly different. Semantic status text and tone communicate success/warning/error even without colour. Keyboard focus is visible on green, lime and light surfaces.
@@ -38,31 +38,31 @@ Read `docs/frontend/README.md`, `01-design-system.md`, `02-shell-routing.md` and
 
 ## 2. Public navigation, header and footer
 
-Desktop layout (schematic, not a pixel-perfect mock):
+Desktop order
 
 ```text
-┌──────────────────────────────────────────────────────────────────────┐
-│ [App Factory mark] ClubIQ     Home  Roadmaps  Cohorts    Sign in    │
-│                                                [Join cohort]*       │
-└──────────────────────────────────────────────────────────────────────┘
+App Factory   Home  Programs  Roadmaps  Sessions  Resources  Community  Partners    Sign in   [Join cohort]
 ```
 
-*Join cohort is shown only when actual registration is open. On a narrow viewport, condense into the logo and an accessible menu; inside it are the same allowed navigation links and actions. The demo chooser/banner is NOT part of ClubIQ.*
-
-| Header item | Destination/behavior |
+| Header item | Expected destination |
 |---|---|
-| Brand and Home | / |
-| Roadmaps | /roadmaps |
-| Cohorts | /cohorts |
-| Sign in | /sign-in, safe local return path as appropriate |
-| Join cohort | /register/[published-open-cohort-slug], or /cohorts when several are open |
-| Signed-in CTA | My applications for applicant; Open ClubIQ for active member/leader (real authorized destination) |
+| Brand and Home | Home at / |
+| Programs | /programs with the two tracks, expectations and marking criteria |
+| Roadmaps | Published curricula at /roadmaps |
+| Sessions | /sessions with upcoming dates and the published semester schedule |
+| Resources | /resources with searchable learning materials and guides |
+| Community | /community with projects, documented accomplishments and historical industry experiences |
+| Partners | /partners with contribution opportunities and editable proposals |
+| Sign in | /sign-in with a safe local return path where applicable |
+| Join cohort | /register/[published-Friday-Studio-slug] only while registration is available |
+| Signed-in action | My applications for applicants or Open ClubIQ for authorized members and leaders |
 
-- [ ] N01. Brand mark and name are aligned left; navigation is right aligned on desktop; appropriate page link uses an underline/current-page indicator. No dead "Program", "Partners", "Resources" etc. links. Optional editorial pages only if actually implemented and approved; internal partner and report records stay private.
-- [ ] N02. Active header CTA reflects real auth state and actual registration availability; signed-out visitor cannot see private links. Correct behavior after sign-in/sign-out/reload.
-- [ ] N03. Every link reaches the specified route, using actual published slugs rather than demo IDs; browser Back/Forward and direct reload work. External resource links clearly identified.
-- [ ] N04. Mobile menu has an accessible name, opens/closes, traps/restores focus when modal, closes after selecting a link, supports Escape, never clips or causes body horizontal overflow. Current link is obvious.
-- [ ] N05. Footer is forest with light text and useful links: Roadmaps, Cohorts, Privacy, approved contact if provided. No placeholder email links, fictional partners, repeated demo claims or private destinations. Reachable from all public pages.
+- [ ] N01. The brand sits on the left. All seven destinations appear in order and the current page or section is clear. No private report, contract or student record appears in public navigation.
+- [ ] N02. Sign in and Join cohort are separate. Show Join cohort only for a published, open Friday Studio intake with a privacy notice. Test an unrelated open cohort, a closed Studio intake and a missing notice. Wednesday LeetCode and DSA requires no registration. Check sign-in, sign-out and reload.
+- [ ] N03. Follow every destination to implemented content with the correct published slug or section. Check direct navigation, reload, Back and Forward.
+- [ ] N04. The mobile menu exposes the same links and actions. It supports Escape, restores focus, closes after selection, and fits at 360px. Modal workspace drawers contain focus.
+- [ ] N05. A forest footer offers learning links, community and partner information, Friday Studio details, privacy and a working Back to top link. Use approved contact information only.
+- [ ] N06. In local development, toggle Demo mode on, open a sample assignment, switch between Regular, Member and Leader, and verify access denial across roles. Toggle off and verify the previous login still works for pages and API requests. Confirm production has no toolbar or demo session route. Use normal sign-in for end-to-end authentication checks.
 
 ## 3. Sign-in, applicant and account experience
 
@@ -110,46 +110,53 @@ Branding, heading, centered narrow form, accessible labels, forest primary butto
 
 | Route | What must be visible |
 |---|---|
-| / | Editorial hero with actual App Factory copy, lime cohort CTA, outline Roadmaps CTA, approved image if available, two-track overview, joining steps, footer |
-| /roadmaps | Published LeetCode and App Factory learning tracks (and any later published tracks), concise descriptions, week counts when returned |
+| / | Programme introduction, Friday cohort and Roadmaps links, captioned illustrations, two learning tracks, 2026 accomplishments and the Spring 2027 cohort |
+| /programs | Two weekly schedules, learning method, independent workload, separate assessment breakdowns and Friday-only registration status |
+| /roadmaps | Interactive published curriculum, switcher, week count, milestone links and catalogue fallback |
 | /roadmaps/[slug] | Track switcher, title/summary, ordered weeks, meaningful milestones, expandable objectives/topics/resources |
+| /sessions | Upcoming sessions, track filters, monthly timetable in EAT and session details |
+| /resources | Search and category filters, result count, weekly roadmap links and online guides |
+| /community | Peer learning, 2026 outcomes, accelerator selections and industry experiences |
+| /partners | Ways to contribute, proposal templates and planning guidance |
 | /cohorts | Published cohorts, dates, registration state, accessible detail links |
 | /register/[slug] | Cohort details and dates; personal-email sign-in gate and application form; closed/pending/already-enrolled states |
 | /privacy | Actual approved current privacy notice |
 
 - [ ] P01. Home is a real entry point, not localhost scaffold or placeholder dashboard. All primary and secondary CTAs work and no unsupported claim comes from the reference demo.
-- [ ] P02. Roadmap shows both tracks when published, uses actual DB weeks and ordered week identifiers, and supports click/keyboard expansion, week jump/deep links, and mobile layout. No assignments, hidden tests, meeting links, roster or scores in public data.
+- [ ] P02. Roadmap shows both tracks when published, uses actual DB weeks and ordered week identifiers, and supports keyboard and pointer expansion, phase filtering, week jumps, copying and reopening links, and mobile layout. No assignments, hidden tests, meeting links, roster or scores in public data.
 - [ ] P03. A newer public roadmap revision does not rewrite historical pinned cohort content. Unpublished/draft slugs do not leak.
-- [ ] P04. Cohort cards reflect published lifecycle and registration window, real date/state, no invented capacity/fees/location. Share link opens correct cohort as anonymous.
+- [ ] P04. Cohort details reflect the published lifecycle, dates and registration window. Verify anonymous share links. Only Friday Studio accepts registration. No invented capacity, fees or location.
 - [ ] P05. Registration shows verified personal email read-only, fields Full name, Programme of study, optional Year of study, Motivation; required personal email attestation and privacy acknowledgment with live /privacy link. Required fields and validation visible in context.
 - [ ] P06. After submit, status is Pending review, not Enrolled. Duplicate, closed window, invalid email, rejected, withdrawn, approved and already-enrolled states have correct actions. Pending edit/withdraw uses version/confirmation; approval grants access only after backend confirms.
 
+- [ ] P07. Verify all published dates, cancellations, track filters and empty states. Check that session details open the matching public week and that Wednesday sessions have no signup.
+- [ ] P08. Combine resource search and category filters, clear empty results and follow guide links. Check keyboard access, Escape and focus return in both pages’ dialogs. Confirm the absence of private documents and unpublished topics.
+- [ ] P09. Check the three accelerator selections and the 2026 outcomes against approved material. Confirm that team members stay private, historical visits imply no sponsorship and both footer anchors land on the right section.
+- [ ] P10. Open each contribution template, edit and copy it, then close and reopen. Check keyboard focus and verify that ClubIQ discards edits without sending them. Verify that the page never reads the partner registry.
+
 ## 5. Member workspace navigation
 
-Desktop:
+Member navigation at desktop width
 
 ```text
-┌──────────────────────┬────────────────────────────────────────────┐
-│ App Factory / ClubIQ │ [Breadcrumb / Page title]    [Account ▾]   │
-│ [Cohort switcher ▾]  ├────────────────────────────────────────────┤
-│ LEARN                │                                            │
-│ Overview             │    Main page: upcoming session, work,      │
-│ Roadmap              │    roadmap, reports or relevant content    │
-│ Sessions             │                                            │
-│ Assignments          │                                            │
-│ Progress             │                                            │
-│ CLUB                 │                                            │
-│ Reports              │                                            │
-│ Members              │                                            │
-│ ──────────────────── │                                            │
-│ My applications      │                                            │
-│ Profile / Sign out   │                                            │
-└──────────────────────┴────────────────────────────────────────────┘
+┌──────────────────────┬──────────────────────────────────────────────────┐
+│ ClubIQ / App Factory │ [Collapse] [Cohort ▾]  [Find a page] [Account ▾] │
+├──────────────────────┼──────────────────────────────────────────────────┤
+│ LEARN                │ Page title and enrolment           View roadmap  │
+│ Overview             │                                                  │
+│ Roadmap              │ Next session or assignment                       │
+│ Sessions             │                                                  │
+│ Assignments          │ Upcoming assignments              Track progress │
+│ Progress             │                                                  │
+│ CLUB                 │ Recent reports                                   │
+│ Reports              │                                                  │
+│ Members              │                                                  │
+└──────────────────────┴──────────────────────────────────────────────────┘
 ```
 
-| Sidebar item | Destination |
+| Sidebar or Account menu | Destination |
 |---|---|
-| Overview | /app?cohort=[id] |
+| Overview | /app or /app?cohort=[id] |
 | Roadmap | /app/cohorts/[cohortId]/roadmap |
 | Sessions | /app/cohorts/[cohortId]/sessions |
 | Assignments | /app/cohorts/[cohortId]/assignments |
@@ -158,22 +165,25 @@ Desktop:
 | Members | /app/members |
 | My applications | /account/applications |
 | Profile | /account/profile |
+| Leadership workspace (active leaders) | /admin |
 | Sign out | Actual Auth.js sign-out action |
 
 - [ ] M01. Sidebar approx 248px on desktop, compact topbar, active item visible with forest/sage treatment. Mobile menu/drawer preserves links, active cohort and account access. No duplicated nav in every card.
 - [ ] M02. Cohort selector lists only eligible cohorts, active preferred, completed labelled read-only. No cohort => still accessible club-wide Reports/Members and link to available cohorts; no broken or fabricated cohort ID. Withdrawn/suspended/removed denied.
 - [ ] M03. Switching cohorts changes all relevant routes/data and does not leak another cohort's previous cached content. Deep links check true resource identity; sidebar cannot substitute for authorization.
 - [ ] M04. Account menu contains Profile, Sign out and appropriate access to own applications. Leader-workspace switch appears only for authorized leader. No nonfunctional notifications/bells/settings.
+- [ ] M05. The sticky header reaches the right edge. Collapsing the sidebar retains the selected page, shows icon labels on hover and focus, and survives a reload. The drawer shows full labels, closes after selection and restores focus on dismissal or resize.
+- [ ] M06. Find a page shows the same destinations as the current sidebar. Test Ctrl+K and ⌘K, arrow selection, Enter, an empty result and Escape. Editor shortcuts and unsaved changes still work.
 
 ## 6. Member pages and learning experience
 
-- [ ] L01. Overview: next actual session, upcoming work with deadline/state, scoped progress counts; no made-up dashboard metrics or repeated CTAs. Empty cohort state actionable.
+- [ ] L01. The overview shows the next published session or a relevant assignment. Work without a deadline follows dated work. Resume opens the member's current draft. Cancelled sessions and completed enrolments offer no prompt to continue work. A second draft preserves the submitted count. An empty enrolment list links to available Friday cohorts.
 - [ ] L02. Roadmap: tracks from pinned revision, real week/session/template and assignment links, publish/cancel/history state. Expandable timeline matches public visual language but displays allowed personal progress.
 - [ ] L03. Sessions list/detail: track/week/date/status filters, real EAT time, session details, linked authorized assignments/report; cancelled state prevents new work where required.
 - [ ] L04. Assignment list: title, track/week, kind, due date, own status/score and context-correct Start / Continue / View. Completed/closed/history read-only; no invented difficulty or grades.
 - [ ] L05. Assignment detail contains instructions, deliverables, rubric if provided, deadlines/attempt limit and prior attempts. Correct route /app/assignments/[assignmentId]; own draft /app/assignments/[assignmentId]/work/[submissionId]; attempt /app/submissions/[submissionId].
-- [ ] L06. CODE workspace has left problem instructions/public examples and right Monaco editor; assistant-independent coding, language selection from backend, Save state, separate practice Run and graded Finalize, sample/custom stdin, results. Bottom results region resizable or expandable; small viewport uses Problem / Code / Results tabs and fallback textarea.
-- [ ] L07. Draft save persists through reload; unsaved change/conflict warning, language replacement confirmation. Async Queued → Running → result with bounded polling and retry feedback; no fake result or hidden test leak. Finalize confirmation, immutable attempt and real grade; provider failure is a system error, not score zero. Practice does not consume final attempt.
+- [ ] L06. Code assignments show instructions, examples, language selector, editor, save state and Submit for review. Small screens offer Problem and Code tabs. Evaluation appears below the editor with Manual review only visible.
+- [ ] L07. Check save, reload, language switching, conflict handling, confirmation and immutable code. Verify pending review, reviewer name, EAT time, score, line comments, Extra notes and review history. Verify no automated submission or practice runs.
 - [ ] L08. REPORT/PROJECT forms reflect actual required text/repo/PDF deliverables. PDF <=10 MiB, real upload progress/quarantine/ready/error, authorized download; Save separate from Finalize. No unsafe direct public Blob links or mock scanner success.
 - [ ] L09. Progress and own attendance display actual numerator/denominator, score/max, present/absent/excused/late/unrecorded. No missing row marked absent, no roster, public leaderboard or peer grades.
 - [ ] L10. Reports library/detail are editorial, readable constrained article width, valid filters, authorized images and links. Member has no export or draft access. Directory shows only minimal member DTO (name/role/approved avatar), no emails, applications, grades or attendance.
@@ -181,46 +191,53 @@ Desktop:
 ## 7. Leader workspace navigation
 
 ```text
-┌─────────────────────────┬─────────────────────────────────────────┐
-│ App Factory / ClubIQ    │ [Breadcrumb]       [Cohort] [Account ▾]  │
-│ Overview                ├─────────────────────────────────────────┤
-│ CLUB                    │ Page H1 + relevant primary action       │
-│ Members                 │ Filter/search bar                        │
-│ Cohorts & semesters     │ ┌─────────────────────────────────────┐ │
-│ Applications            │ │ Real data table / form / editor      │ │
-│ PROGRAMME               │ └─────────────────────────────────────┘ │
-│ Roadmaps                │                                         │
-│ Sessions                │                                         │
-│ Assignments             │                                         │
-│ OPERATIONS              │                                         │
-│ Reports                 │                                         │
-│ Attendance              │                                         │
-│ Partners & contracts    │                                         │
-│ Audit                   │                                         │
-│ Profile / Sign out      │                                         │
-└─────────────────────────┴─────────────────────────────────────────┘
+┌─────────────────────────┬──────────────────────────────────────────────────┐
+│ ClubIQ / App Factory    │ [Collapse] [Cohort ▾]  [Find a page] [Account ▾] │
+├─────────────────────────┼──────────────────────────────────────────────────┤
+│ Overview                │ Leadership overview         View cohort progress │
+│ CLUB                    │                                                  │
+│ Members                 │ Cohort, enrolment and registration               │
+│ Invitations             │                                                  │
+│ Semesters               │ Pending applications      Next published session │
+│ Cohorts                 │                                                  │
+│ Applications            │                           Review cohort work     │
+│ PROGRAMME               │                                                  │
+│ Roadmaps                │                                                  │
+│ Sessions                │                                                  │
+│ Assignments             │                                                  │
+│ OPERATIONS              │                                                  │
+│ Reports                 │                                                  │
+│ Attendance              │                                                  │
+│ Partners & contracts    │                                                  │
+│ Audit                   │                                                  │
+└─────────────────────────┴──────────────────────────────────────────────────┘
 ```
 
-| Sidebar item | Destination |
+| Sidebar or Account menu | Destination |
 |---|---|
-| Overview | /admin |
-| Members | /admin/members (invites at /admin/members/invites) |
-| Cohorts & semesters | /admin/cohorts (semesters at /admin/semesters) |
+| Overview | /admin or /admin?cohort=[id] |
+| Members | /admin/members |
+| Invitations | /admin/members/invites |
+| Semesters | /admin/semesters |
+| Cohorts | /admin/cohorts |
 | Applications | /admin/applications?cohort=[id] |
 | Roadmaps | /admin/roadmaps |
 | Sessions | /admin/sessions?cohort=[id] |
 | Assignments | /admin/assignments?cohort=[id] |
-| Reports | /admin/reports |
+| Reports | /admin/reports or /admin/reports?cohortId=[id] |
 | Attendance | /admin/attendance?cohort=[id] |
 | Partners & contracts | /admin/partners |
 | Audit | /admin/audit |
 | Profile | /account/profile |
+| My applications | /account/applications |
+| Member workspace | /app |
 | Sign out | Actual Auth.js sign-out action |
 
 - [ ] D01. Distinct leader shell with consistent brand, grouped links, actual cohort/semester selection, breadcrumbs, primary contextual action. Active menu selection correct on nested detail/edit views.
 - [ ] D02. Cohort-required lists show a selection/empty state when none; no unimplemented global endpoints. Filters, pagination, returned counts and search correspond to actual backend capability. Table row actions and links work; no empty detail views.
 - [ ] D03. Account menu supports switch to authorized member experience, Profile and Sign out. Role checks apply to routes, API requests and data; nonleaders cannot see or access leader menus/records even if they know a URL.
 - [ ] D04. Mobile sidebar and tables work without page overflow, use drawer/card layouts where necessary; confirmations/restoration preserve focus and current context.
+- [ ] D04a. Repeat M05 and M06 as a leader. Open Audit on a short screen. Its active link and compact label stay visible. The pending queue, session, attendance, report and progress links use the selected cohort. Check empty and populated queues.
 
 ## 8. Leader pages and workflows
 
@@ -233,7 +250,7 @@ Desktop:
 - [ ] D11. Reports (/admin/reports, /new, /[reportId], /[reportId]/revisions/[revisionId]): editorial blog-style Tiptap editor, safe images, title/summary, Save draft/Preview/Publish, revision and visibility controls. PDF or Markdown export of actual revision/filtered collection; no unsupported DOCX or fake download. Drafts and leader-only visibility hidden from members.
 - [ ] D12. Attendance (/admin/attendance, /admin/sessions/[sessionId]/attendance): real roster, explicit status selector and optional note, atomic batch Save, unrecorded distinguished, version conflict handled. Members see own only.
 - [ ] D13. Assignments (/admin/assignments, /admin/sessions/[sessionId]/assignments/new, /admin/assignments/[assignmentId] and /revisions/[revisionId]): kind, instructions/rubric, deliverables, schedule, starter languages, version/publish/close/archive. Hidden test editor at /revisions/[revisionId]/tests (under assignment) distinguishes SAMPLE/HIDDEN, actual weights/count, draft only, student safe preview; no hidden data on generic review route.
-- [ ] D14. Submission review (/admin/assignments/[assignmentId]/submissions, /admin/submissions/[submissionId]): actual user/attempt/status/immutable work, rubric/score/feedback, audited override reason, explicit retry on system failure with saved source; no impersonation or fabricated marks. Cohort progress scoped.
+- [ ] D14. Review submitted code with line comments, extra notes and a score. Check self-grading denial, draft privacy, stale handling, private correction reasons and scoped progress. Keep original code unchanged.
 - [ ] D15. Partners & contracts (/admin/partners, /admin/partners/[partnerId], /admin/contracts/[contractId]): partner record, contact info, contract dates/state, approved private PDF document versions, authorized download and archive. No public partner list, unsupported signatures, payments or persistent public file URL.
 - [ ] D16. Audit (/admin/audit): safe event details, actor/action/time/resource filters where supported, cursor pagination, read-only; sensitive contents not in metadata. No links to inaccessible data.
 
@@ -245,8 +262,8 @@ Desktop:
 - [ ] X04. All user journeys work through browser Back/Forward/refresh and copied deep links; login redirect safe, no visible broken 404s on intended destinations. Role changes clear sensitive cache. No secrets/hidden tests/public private data.
 - [ ] X05. At 360/768/1024/1440px and 200% zoom no clipping, overlapping, offscreen forms or body overflow; long titles/names wrap; table/code can scroll inside labelled region. Interaction targets comfortable (~44px).
 - [ ] X06. Keyboard: skip link, visible focus, logical tab order, accessible names for icon-only controls, proper tab/accordion/menu semantics, dialog trap/restore, input and error association, reduced motion. Screen reader can interpret status and progress without colour.
-- [ ] X07. Production capability gates show honest disabled/unavailable states for evaluator/upload scanning. API/data-backed behavior not static fixtures. No invented data, fake success alerts or claims of working integrations based solely on mocks.
-- [ ] X08. Run lint, typecheck, component/integration tests, browser end-to-end journeys and production build. Report actual commands/results, staging checks for real OAuth/magic link, upload/evaluator when configured; manual checks not replaced by passing build.
+- [ ] X07. Code review is manual only. Uploads require scanning. Check the actual API-backed flow and availability messages.
+- [ ] X08. Run lint, typecheck, component and integration tests, end-to-end journeys and the production build. Verify staging authentication and uploads separately. Record visual review.
 
 ## 10. Agent audit output format
 

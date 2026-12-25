@@ -1,0 +1,55 @@
+.tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 14rem;
+  gap: 1rem 1.5rem;
+  margin-top: clamp(2.5rem, 5vw, 4.75rem);
+}
+.tools label { display: grid; position: relative; gap: 0.5rem; font-size: 0.95rem; font-weight: 650; }
+.tools input, .tools select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--public-target);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding-inline: 1rem;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 550;
+}
+.tools input:hover, .tools select:hover { border-color: var(--primary); }
+.tools input::placeholder { color: var(--muted); }
+.tools select { appearance: none; padding-right: 2.5rem; }
+.tools svg { pointer-events: none; position: absolute; right: 1rem; bottom: calc(var(--public-target) / 2); transform: translateY(50%); }
+.count { margin-block: 0.35rem 1.2rem; font-size: 0.9375rem; color: var(--muted); }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 1.8vw, 1.625rem);
+}
+.card, .empty {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  border-radius: 1rem;
+  padding: clamp(1.5rem, 2.1vw, 2rem);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+.label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+  margin-block: 1.7rem 0.875rem;
+}
+.grid .card h2 { font-size: clamp(1.5rem, 1.82vw, 1.75rem); letter-spacing: -0.035em; text-wrap: pretty; }
+.description, .empty p { color: var(--muted); font-size: 1rem; margin-block: 1.25rem; }
+.card :is(a, button) { margin-top: auto; }
+.card a { font-size: 1rem; min-height: var(--public-target); padding-inline: 1.45rem; border-color: var(--border); }
+@media (width < 64rem) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (width < 43rem) {
+  .tools, .grid { grid-template-columns: minmax(0, 1fr); }
+}

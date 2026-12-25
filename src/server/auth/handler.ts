@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, createHmac } from "node:crypto";
 import { isIP } from "node:net";
+import { NextRequest } from "next/server";
 import { Auth, type AuthConfig } from "@auth/core";
 import type { TokenSet } from "@auth/core/types";
 import type { Adapter, AdapterAccount } from "@auth/core/adapters";
@@ -51,7 +52,9 @@ export async function handleAuth(request: Request, db: Database, origin: string,
   const url = new URL(request.url);
   const path = url.pathname;
   const headers = new Headers(request.headers);
-  const cookie = sessionCookie(origin);
+  const demoRequest = process.env.NODE_ENV === "development" && (path === "/api/auth/signout" || path === "/api/auth/session")
+    ? new NextRequest(request.url, { headers }) : undefined;
+  const cookie = sessionCookie(origin, demoRequest);
   if (/^\/api\/auth\/callback\/(google|github)$/.test(path)) {
     // OAuth callbacks always start a new session. Never let Auth.js link to an
     // identity based on a session cookie already in this browser.

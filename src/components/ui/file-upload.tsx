@@ -1,7 +1,7 @@
 "use client";
 
 import { Upload, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { IconButton } from "./button";
 import { Progress, Status, type Tone } from "./feedback";
 
@@ -37,11 +37,14 @@ export function FileUpload({
   disabled?: boolean;
 }) {
   const id = useId();
+  const picker = useRef<HTMLInputElement>(null);
   const [selectionError, setSelectionError] = useState("");
   const busy = disabled || state.phase === "uploading" || state.phase === "verifying";
   const formatLabels = [...new Set(formats.map(({ label: format }) => format))].join(", ");
   const limit = `${new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(maxBytes / 1024 / 1024)} MB`;
-  const describedBy = [`${id}-help`, selectionError && `${id}-error`].filter(Boolean).join(" ");
+  const describedBy = [
+    `${id}-help`, selectionError && `${id}-error`, state.phase === "error" && `${id}-upload-error`,
+  ].filter(Boolean).join(" ");
 
   function select(files: FileList | null) {
     if (busy || !files?.length) return;
@@ -66,14 +69,14 @@ export function FileUpload({
 
   return (
     <div className="ui-file">
-      <input type="file" id={id} className="sr-only ui-file__input" disabled={busy}
+      <input type="file" id={id} ref={picker} className="sr-only ui-file__input" disabled={busy}
         accept={formats.flatMap(({ mime, extension }) => [mime, extension]).join(",")}
-        aria-describedby={describedBy} aria-invalid={selectionError ? true : undefined}
+        aria-describedby={describedBy} aria-invalid={selectionError || state.phase === "error" ? true : undefined}
         onChange={(event) => { select(event.currentTarget.files); event.currentTarget.value = ""; }} />
       <label htmlFor={id} className="ui-file__drop" data-disabled={busy || undefined}
         onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = busy ? "none" : "copy"; }}
         onDrop={(event) => { event.preventDefault(); select(event.dataTransfer.files); }}>
-        <span className="ui-file__icon"><Upload aria-hidden="true" size={22} /></span>
+        <span className="ui-file__icon"><Upload aria-hidden="true" size={20} /></span>
         <span><strong>{label}</strong><span className="ui-file__instruction">Choose a file or drag it here</span></span>
       </label>
       <p className="ui-field__help" id={`${id}-help`}>{formatLabels} · Up to {limit}</p>
@@ -88,11 +91,12 @@ export function FileUpload({
         {state.phase !== "idle" && onRemove ? <IconButton label="Remove selected file" disabled={disabled} onClick={() => {
           setSelectionError("");
           onRemove();
-        }}><X size={18} aria-hidden="true" /></IconButton> : null}
+          picker.current?.focus();
+        }}><X size={16} aria-hidden="true" /></IconButton> : null}
       </div>
       {state.phase === "uploading"
         ? <Progress label="Upload bytes" value={state.sentBytes} max={state.totalBytes} /> : null}
-      {state.phase === "error" ? <p role="alert" className="ui-field__error">{state.message}</p> : null}
+      {state.phase === "error" ? <p id={`${id}-upload-error`} role="alert" className="ui-field__error">{state.message}</p> : null}
     </div>
   );
 }

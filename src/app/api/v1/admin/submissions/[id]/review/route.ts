@@ -8,5 +8,5 @@ import { reviewSubmission } from "@/server/modules/assignments/submissions";
 export const POST = apiRoute<RouteContext<"/api/v1/admin/submissions/[id]/review">>(async (request, { requestId }, context) => {
   const { db, access } = privateRequest(request);
   const id = validate(z.uuid(), (await context.params).id);
-  return ok(await reviewSubmission(db, access, id, await readJson(request, submissionGrade), requestId));
+  return ok(await reviewSubmission(db, access, id, await readJson(request, submissionGrade, 340_000), requestId));
 });

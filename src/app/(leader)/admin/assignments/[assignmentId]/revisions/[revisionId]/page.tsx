@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AssignmentContent } from "@/app/(member)/app/assignments/assignment-content";
-import { workCapabilities } from "@/app/(member)/app/assignments/work-data";
 import { idParam, readResource } from "@/app/(member)/app/data";
 import { WorkspaceTime } from "@/app/(member)/app/learning";
 import { ButtonLink } from "@/components/ui/button";
@@ -34,7 +33,7 @@ export default async function AssignmentRevisionPage({ params }: PageProps<"/adm
       <StateLabel value={revision.state} /><p>Revision {revision.revisionNumber}</p>
       {assignment.dueAt ? <p>Due <WorkspaceTime value={assignment.dueAt} /></p> : <p>No deadline</p>}
     </div>
-    {editable ? <AssignmentEditor initial={initial} assignmentPath={root} evaluator={workCapabilities().evaluator}
+    {editable ? <AssignmentEditor initial={initial} assignmentPath={root}
       hasFinalAttempts={!!assignment.hasFinalAttempts} /> : <article className={panel}><AssignmentContent revision={initial} /></article>}
   </AdminPage>;
 }

@@ -9,7 +9,7 @@ import { consumeRateLimit } from "@/server/db/rate-limit";
 import { evaluationCaseRuns, evaluations, evaluationTestCases, outboxJobs, submissions } from "@/server/db/schema";
 import { ApiError, staleRecord } from "@/server/http/errors";
 import { beforeCursor, cursorTime, timePage } from "@/server/http/pagination";
-import { evaluatorConfig, type ExecutionLimits } from "@/server/integrations/evaluator/judge0";
+import type { ExecutionLimits } from "@/server/integrations/evaluator/judge0";
 import { dispatchQueuedJob, type JobHandlers } from "@/server/jobs/drain";
 import { enqueueJob } from "@/server/jobs/outbox";
 import { databaseNow } from "@/server/modules/admissions/cohorts";
@@ -25,6 +25,7 @@ export const runInput = z.discriminatedUnion("mode", [
   z.strictObject({ mode: z.literal("CUSTOM"), language, sourceOverride: source.optional(), stdin: caseText }),
 ]);
 export const retryInput = z.strictObject({ version, reason: z.string().trim().min(1).max(1000) });
+export const manualReviewOnly = () => new ApiError("UNAVAILABLE", "Code evaluation is manual only. A club leader reviews submitted code.");
 export const caseJobKind = "evaluation.case";
 const caseKey = (id: string) => `evaluation-case-${id}`;
 export const activeEvaluations = ["QUEUED", "RUNNING"] as const;
@@ -77,7 +78,7 @@ async function queueEvaluation(
 }
 
 export async function startPractice(
-  db: Database, access: Access, id: string, input: z.output<typeof runInput>, requestId: string, limits?: ExecutionLimits,
+  db: Database, access: Access, id: string, input: z.output<typeof runInput>, requestId: string, limits: ExecutionLimits,
 ) {
   return db.transaction(async (tx) => {
     const actor = await access.authorizeWrite(tx, "member");
@@ -86,7 +87,7 @@ export async function startPractice(
     const run = await queueEvaluation(tx, row, revision, {
       kind: "PRACTICE", language: input.language, code: input.sourceOverride ?? row.sourceCode ?? "",
       input: input.mode === "CUSTOM" ? input.stdin : undefined,
-    }, limits ?? evaluatorConfig().limits);
+    }, limits);
     await recordAuditEvent(tx, {
       actorUserId: actor.userId, action: "evaluation.practice", resourceType: "evaluation", resourceId: run.id,
       requestId, safeMetadata: { submissionId: id, mode: input.mode },
@@ -96,11 +97,11 @@ export async function startPractice(
 }
 
 export async function queueFinal(
-  tx: Transaction, row: Submission, revision: AssignmentRevision, requestId: string, limits?: ExecutionLimits,
+  tx: Transaction, row: Submission, revision: AssignmentRevision, requestId: string, limits: ExecutionLimits,
 ) {
   if (!row.language || !row.sourceCode) throw new ApiError("VALIDATION_ERROR", "Final code and language are required.");
   await consumeRateLimit(tx, { bucketKey: `evaluation:final:${row.userId}`, limit: 3, windowSeconds: 600 });
-  const evaluation = await queueEvaluation(tx, row, revision, { kind: "FINAL", language: row.language, code: row.sourceCode }, limits ?? evaluatorConfig().limits);
+  const evaluation = await queueEvaluation(tx, row, revision, { kind: "FINAL", language: row.language, code: row.sourceCode }, limits);
   await recordAuditEvent(tx, {
     actorUserId: row.userId, action: "evaluation.final", resourceType: "evaluation", resourceId: evaluation.id,
     requestId, safeMetadata: { submissionId: row.id },
@@ -176,7 +177,7 @@ export async function dispatchEvaluation(db: Database, handlers: JobHandlers, id
 
 export async function retryFinal(
   db: Database, access: Access, submissionId: string, input: z.output<typeof retryInput>, key: string, requestId: string,
-  limits?: ExecutionLimits,
+  limits: ExecutionLimits,
 ) {
   const leader = await access.policy().requireLeader();
   const observed = await submissionById(db, submissionId);
@@ -193,7 +194,7 @@ export async function retryFinal(
       const revision = await assignmentRevision(tx, row.revisionId);
       const run = await queueEvaluation(tx, row, revision, {
         kind: "FINAL", code: prior.sourceSnapshot, language: prior.language, retry: prior.id, retryReason: input.reason,
-      }, limits ?? evaluatorConfig().limits);
+      }, limits);
       await tx.update(submissions).set({
         status: "EVALUATING", version: row.version + 1, updatedAt: databaseNow,
       }).where(eq(submissions.id, row.id));

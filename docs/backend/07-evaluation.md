@@ -1,5 +1,7 @@
 # Phase 07 — Automated code evaluation
 
+> **Current behaviour** — ClubIQ uses [manual code review](06-assignments.md) only. This document describes the dormant execution integration. Evaluation jobs are disabled. Run, refresh and retry return HTTP 503 for authorized requests, even with provider credentials. Prior results remain readable. Samples are optional for publication.
+
 **Depends on:** 06. Read 01 job contract and 09 deployment gates.  
 **Owns:** test suites, run requests, provider adapter, execution results and grading.  
 **Work packages:** 07a test suites/adapter; 07b asynchronous runs and reconciliation; 07c scoring and failure/security tests.

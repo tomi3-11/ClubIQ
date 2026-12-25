@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { boolean, check, foreignKey, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uniqueIndex, uuid, varchar, type AnyPgColumn } from "drizzle-orm/pg-core";
 import type { RichDocument } from "@/shared/contracts/rich-text";
+import type { LineComment } from "@/shared/contracts/code-review";
 import { clubSessions } from "./curriculum";
 import { users } from "./identity";
 import { files } from "./reporting";
@@ -106,6 +107,8 @@ export const submissionReviews = pgTable("submission_reviews", {
   id: uuid().primaryKey().$defaultFn(randomUUID),
   submissionId: uuid("submission_id").notNull().references(() => submissions.id, { onDelete: "restrict" }),
   reviewerUserId: uuid("reviewer_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  reviewerName: varchar("reviewer_name", { length: 100 }),
+  lineComments: jsonb("line_comments").$type<LineComment[]>().notNull().default([]),
   score: integer().notNull(),
   feedback: varchar({ length: 4000 }).notNull(),
   overrideReason: varchar("override_reason", { length: 1000 }),

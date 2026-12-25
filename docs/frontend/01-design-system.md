@@ -41,12 +41,12 @@ Use semantic CSS custom properties in a central theme file; map them to Tailwind
 
 ## Typography
 
-Proposed stack: Space Grotesk (600–700) display/headings; Inter (400–600) body and UI; system monospace for week numbers, short labels and code. Load via approved self-hosted assets or next/font with fallback, avoid layout shifts. Optional Georgia italic for a single word in a public hero, never as body or table text. Do not claim the demo exact font family.
+Use `'Space Grotesk', Arial, sans-serif` throughout the public site, including body copy, captions, navigation, buttons and forms. Apply `.public-type` to the public layout. Use Space Grotesk for workspace headings, Inter for workspace body text and controls, and system monospace for technical identifiers and code. Both variable fonts are self-hosted.
 
 | Style | Size/line height (desktop) | Mobile / usage |
 |---|---|---|
-| Public display | clamp(40px, 5.2vw, 80px) / 1.06; tracking -0.045em | 38–48px; wrap naturally |
-| Public section H2 | 40–52px / 1.13 | 28–36px |
+| Public display | 40–80px / 1.09, tracking -0.045em | 40–48px, wrap naturally |
+| Public section H2 | 40–52px / 1.15 | 28–36px |
 | Workspace page H1 | 30–36px / 1.2; -0.025em | 26–30px |
 | Section H2 | 22–26px / 1.3 | 20–22px |
 | Card H3 | 18–21px / 1.35 | 17–20px |
@@ -90,6 +90,12 @@ Use true headings in logical hierarchy; one page H1; tabular numbers for scores/
 | Breadcrumb / Sidebar | Route links, current page, collapsible nav groups; responsive, aria-current; omit unnecessary crumbs |
 
 Use native HTML where appropriate, Lucide for consistent 16/20/24px line icons, accessible primitives from existing UI toolkit (Radix/headless if needed). Don't blindly adopt default shadcn styling—apply tokens. Public photography should depict collaboration/engineering in a Kenyan student context, ideally approved actual App Factory session photography; no stock people imagery as misleading membership evidence. Use image alt text, optimized responsive image sizes; no hero media on utilitarian admin pages. Brand mark: approved App Factory logo; ClubIQ as product name/subtitle, not invented mascot or redrawn logo.
+
+## Local design review
+
+Open `/design-system` on the Next.js development server to compare public and workspace typography and try the shared controls. The examples use local sample data. No form submission, file transfer or authentication is required. The gallery route is excluded from production builds.
+
+Use `npm run test:ui -- tests/ui/design-system.spec.ts` with the local development server. Review the [desktop](ui-screenshots/phase-01/desktop.png), [laptop](ui-screenshots/phase-01/laptop.png), [tablet](ui-screenshots/phase-01/tablet.png) and [mobile](ui-screenshots/phase-01/mobile.png) captures alongside the live controls.
 
 ## Acceptance
 

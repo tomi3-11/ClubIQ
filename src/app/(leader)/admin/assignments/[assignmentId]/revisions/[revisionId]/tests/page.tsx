@@ -27,7 +27,7 @@ export default async function AssignmentTestsPage({ params }: PageProps<"/admin/
   ]}>
     <StateLabel value={revision.state} />
     <p>Samples appear in student instructions. Hidden inputs and expected outputs are visible on this audited page only.
-      Code publication requires at least one sample and one hidden test.</p>
+      Examples are optional. Evaluation is manual only. No test cases will run.</p>
     <TestSuiteEditor initial={suite} revisionId={revisionId}
       editable={revision.state === "DRAFT" && assignment.lifecycle !== "ARCHIVED"} />
   </AdminPage>;

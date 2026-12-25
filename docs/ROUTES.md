@@ -9,7 +9,12 @@ The first table lists local entry points. The frontend implementation handoff re
 | Layer | Route | Use |
 | --- | --- | --- |
 | Frontend | [`GET /`](http://localhost:3000/) | ClubIQ landing page with previews of published roadmaps and open cohort registration. |
-| Frontend | [`GET /roadmaps`](http://localhost:3000/roadmaps) | Published roadmap catalogue. |
+| Frontend | [`GET /programs`](http://localhost:3000/programs) | Learning approach, expectations, timetable and assessment. |
+| Frontend | [`GET /roadmaps`](http://localhost:3000/roadmaps) | Interactive curriculum and published roadmap catalogue. |
+| Frontend | [`GET /sessions`](http://localhost:3000/sessions) | Upcoming sessions and semester timetable in East Africa Time. |
+| Frontend | [`GET /resources`](http://localhost:3000/resources) | Searchable roadmaps and practice guides. |
+| Frontend | [`GET /community`](http://localhost:3000/community) | Student projects, 2026 accomplishments and industry experiences. |
+| Frontend | [`GET /partners`](http://localhost:3000/partners) | Ways to contribute and editable proposal templates. |
 | Frontend | [`GET /cohorts`](http://localhost:3000/cohorts) | Published cohorts with an open-registration filter. |
 | Frontend | `GET /roadmaps/[slug]` | Published roadmap with expandable weeks and resource links. |
 | Frontend | `GET /app?cohort=[id]` | Member overview with sessions, deadlines and progress for an eligible cohort. |
@@ -28,8 +33,13 @@ API paths in the tables below are relative to **`/api/v1`**, except where the fu
 | Frontend page | Backend reads and actions |
 | --- | --- |
 | `/` | Loads published roadmap and cohort previews through the shared backend services. |
-| `/roadmaps` | Uses the public roadmap service behind `GET /public/roadmaps` for listings and pagination. |
+| `/programs` | Reads the public schedule, published programme roadmaps and Friday Studio registration status. |
+| `/roadmaps` | Uses `GET /public/roadmaps` and `GET /public/roadmaps/:slug` services for published weeks, track choices and catalogue pagination. |
 | `/roadmaps/[slug]` | Uses the public roadmap service behind `GET /public/roadmaps/:slug`. |
+| `/sessions` | Reads published Spring schedule slots and matching public roadmap weeks. Supports `?track=studio` and `?track=dsa`. |
+| `/resources` | Uses public programme roadmaps and editorial guides tied to published topics. |
+| `/community` | Approved historical highlights and team projects. Direct links use `#projects` and `#industry`. |
+| `/partners` | Editorial contribution ideas and a browser-only proposal editor. No partner registry reads or submissions. |
 | `/cohorts` | Uses the public cohort service behind `GET /public/cohorts` for listings, registration status, and filtering. |
 | `/register/[slug]` | `GET /public/cohorts/:slug`, `GET /me`, and `GET /me/applications`. Submit with `POST /cohorts/:cohortId/applications`. |
 | `/sign-in` | Auth.js sign-in under `/api/auth/*`. |
@@ -51,7 +61,7 @@ API paths in the tables below are relative to **`/api/v1`**, except where the fu
 | `/app/sessions/[sessionId]` | `GET /sessions/:id`, `GET /cohorts/:id/assignments`, and `GET /reports` with session scope. |
 | `/app/cohorts/[cohortId]/assignments` | `GET /cohorts/:id/assignments`, `GET /me/progress` |
 | `/app/assignments/[assignmentId]` | `GET /assignments/:id`, `GET/POST /assignments/:id/submissions` |
-| `/app/assignments/[assignmentId]/work/[submissionId]` | `GET/PATCH /submissions/:id`, `POST /submissions/:id/finalize`, `POST /submissions/:id/runs`, `GET /evaluations/:id`, `POST /evaluations/:id/refresh`. Written or project attachments use the shared file flow below. |
+| `/app/assignments/[assignmentId]/work/[submissionId]` | `GET/PATCH /submissions/:id`, `POST /submissions/:id/finalize`. Written or project attachments use the shared file flow below. |
 | `/app/submissions/[submissionId]` | `GET /submissions/:id`, `GET /submissions/:id/evaluations`, `GET /evaluations/:id`. |
 | `/app/cohorts/[cohortId]/progress` | `GET /me/progress`, `GET /me/attendance` with cohort or track scope. |
 | `/app/reports` | `GET /reports` |
@@ -117,7 +127,7 @@ Leaders choose a cohort and a scheduled session to create assignments. Published
 | `/admin/assignments/[assignmentId]/revisions/[revisionId]` | `GET/PATCH /admin/assignment-revisions/:id`, `POST /admin/assignment-revisions/:id/publish` |
 | `/admin/assignments/[assignmentId]/revisions/[revisionId]/tests` | `GET/PUT /admin/assignment-revisions/:id/test-cases` |
 | `/admin/assignments/[assignmentId]/submissions` | `GET /assignments/:id/submissions` with leader access. |
-| `/admin/submissions/[submissionId]` | `GET /submissions/:id`, `GET /submissions/:id/evaluations`, `GET /evaluations/:id`, permitted `POST /evaluations/:id/refresh`, `POST /admin/submissions/:id/review`, `POST /admin/submissions/:id/retry-evaluation` |
+| `/admin/submissions/[submissionId]` | `GET /submissions/:id`, `POST /admin/submissions/:id/review`. Historical results use `GET /submissions/:id/evaluations` and `GET /evaluations/:id`. |
 
 ### Leadership partners, contracts and audit
 
@@ -269,7 +279,7 @@ All paths in this catalogue are full URLs relative to the application origin. **
 | GET | `/api/v1/me/progress` | M · **Live** |
 | GET | `/api/v1/admin/cohorts/:id/progress` | L · **Live** |
 
-### 07 · Automated evaluation
+### 07 · Optional test cases and previous evaluation results
 
 [Phase 07 specification](backend/07-evaluation.md)
 
@@ -277,13 +287,13 @@ All paths in this catalogue are full URLs relative to the application origin. **
 | --- | --- | --- |
 | GET | `/api/v1/admin/assignment-revisions/:id/test-cases` | L · **Live** |
 | PUT | `/api/v1/admin/assignment-revisions/:id/test-cases` | L · **Live** |
-| POST | `/api/v1/submissions/:id/runs` | C-active-own · **Live** |
+| POST | `/api/v1/submissions/:id/runs` | C-active-own · **Disabled · 503** |
 | GET | `/api/v1/evaluations/:id` | C-own/L · **Live** |
-| POST | `/api/v1/evaluations/:id/refresh` | C-active-own/L · **Live** |
+| POST | `/api/v1/evaluations/:id/refresh` | C-active-own/L · **Disabled · 503** |
 | GET | `/api/v1/submissions/:id/evaluations` | C-own/L · **Live** |
-| POST | `/api/v1/admin/submissions/:id/retry-evaluation` | L · **Live** |
+| POST | `/api/v1/admin/submissions/:id/retry-evaluation` | L · **Disabled · 503** |
 
-Evaluation jobs use the shared scheduler route from Phase 01.
+Code submission goes directly to manual leader review. Automated evaluation jobs are disabled.
 
 ### 08 · Partners and contracts
 

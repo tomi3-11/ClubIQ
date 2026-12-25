@@ -19,7 +19,7 @@ This is a frontend specification, not authorization authority. API/services rema
 | Reports/files | F04/F08/F05/F10 | Reader, editor, exports, role-scoped attachments |
 | Attendance | F04/F08 | Own records, actual roster/batch edit |
 | Assignments | F04/F05/F09 | List/detail, authoring, work, deadline/attempt states |
-| Evaluation | F05/F09 | Monaco sample/custom runs, final grade, hidden suite editor, retry |
+| Evaluation | F05/F09 | Manual review, immutable submitted code, line comments, signed notes and corrections |
 | Progress | F04/F09 | Own progress and leader scoped summary |
 | Partners/contracts | F10 | Partner/contract records and private doc revisions |
 | Audit | F10 | Leader-only audit list |
@@ -29,12 +29,12 @@ This is a frontend specification, not authorization authority. API/services rema
 1. Public visitor: Home → public LeetCode or App Factory roadmap → open cohort → register link. Expand week, use mobile track switcher, view actual dates. Unpublished revision not accessible.
 2. Applicant: sign in via personal email/Google/GitHub, application pending, own status, edit while open, withdraw, rejected/approved. USIU email, wrong invite, expired magic link and closed window states. Direct /app or /admin access blocked if not active member.
 3. Leader: create semester/cohort, publish/open, review and approve exactly once, invite and role/status transitions with recent auth; capacity/race conflict; decision persisted despite email failure.
-4. Active student: correct cohort + two tracks, session/assignment, file upload and manual project review, code sample/custom and graded run, reload async result, see actual progress and private attendance/report. Other students' IDs and cohort content denied.
+4. Verify cohort and track access, assignments, file uploads and manual project review. Submit code and reopen the review with line comments and dated notes. Check progress, attendance, reports and cross-student access denial.
 5. Historical and revoked: completed enrolment read only; suspended/removed membership no private access; withdrawn cohort hidden/inaccessible; menu updates and private caches cleared after denied API. Leaders switch only to own student workflow, cannot impersonate.
 6. Curriculum: draft week order/template edit, preview, publish revision, newer revision does not change pinned cohort, reschedule/cancel/extra Sunday session; link reports and assignments intact.
 7. Report: draft/edit attachments, publish COHORT/CLUB/LEADERS visibility, authorized member reads current revision, export PDF/MD single/collection, unpublish and preserve revisions. No member exports or guessed blob access.
 8. Attendance: missing row unrecorded; save group selected statuses, conflict correction, own history only.
-9. Review: create assignment and hidden tests, publish only with real enabled evaluator, attempts and deadline validated; manual score/reason, evaluation outage not zero, retry immutable snapshot and no hidden leakage. 
+9. Publish a code assignment without an evaluator. Verify attempt and deadline rules, private draft access, scores, comments, extra notes and correction history. Confirm the student cannot see hidden tests or correction reasons.
 10. Partner: create/edit, upload private PDF (scanner gate), retrieve old version, archive, access revoked; audit safe event. 
 11. Failures: loading, empty, 401/403/404/409/422/413/429/503, offline, session expiry, quota, unsaved form, concurrent edits, no false success. Test repeated submit and refresh.
 
@@ -53,7 +53,7 @@ Use fixtures for test/dev only; Playwright role scenarios with isolated DB/seed 
 - Server render public read projections where appropriate, cache only public, invalidate on publication. Private page guard before rendering; no private payload in shared CDN or static generated HTML. 
 - Lazy load Monaco, Tiptap and heavy PDF/preview tooling only on editor/review routes. Optimize approved photography with responsive sizing and next/image if appropriate, avoid redundant hero images. Use self-hosted fonts and subset where approved. Do not load judge provider credentials, hidden tests or entire roster in bundles. 
 - Minimize chained fetches; parallelize independent authorized reads with capped request counts. Do not fetch every cohort to compute metrics. Use cursor pagination, bounded polling, server filters, route-level loading and error boundaries. Test cold/warm Nairobi latency using backend targets; no guarantee all interactions instant. 
-- Upload and evaluator feature gates must actually reflect server availability. If a gate isn't exposed in safe DTO, handle server 503 clearly and raise a backend contract issue; don't invent client flag configuration that bypasses gate. 
+- Confirm server-side enforcement of manual review, including disabled run, retry and refresh APIs. Upload availability follows the server configuration.
 - Run lint, typecheck, unit/component tests, role route integration, end-to-end journeys, production build. Test real deployment auth callback, Resend magic link, applicant approval, Blob scan/active access, Judge0 actual sandbox and retries with staging accounts. Review public and private routes after real deploy, not only dev mock.
 
 ## Visual acceptance

@@ -1,0 +1,66 @@
+.trigger, .reader header button { color: var(--ink); }
+.trigger {
+  align-self: flex-start;
+  padding: 0.65rem 1.45rem;
+  min-height: var(--public-target);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: 1rem;
+  font-weight: 650;
+}
+.trigger:hover { border-color: var(--primary); }
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--overlay);
+  backdrop-filter: blur(3px);
+}
+.reader {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  z-index: 51;
+  width: min(44rem, 100% - 2rem);
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 clamp(1.25rem, 4vw, 2.75rem) clamp(1.5rem, 4vw, 2.75rem);
+  background: var(--canvas);
+  border-radius: 1rem;
+  box-shadow: var(--overlay-shadow);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.reader header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  position: sticky;
+  top: 0;
+  padding-block: 1.125rem;
+  background: var(--canvas);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.reader header button {
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+  background: var(--surface-subtle);
+  border: none;
+  border-radius: 50%;
+}
+.reader header button:hover { background: var(--accent); }
+.reader h2 { font-size: clamp(1.9rem, 4vw, 2.625rem); letter-spacing: -0.045em; line-height: 1.1; }
+.reader > p { color: var(--muted); margin-top: 0.85rem; }
+.reader dl { margin: 1.5rem 0; }
+.reader dt { border-top: 1px solid var(--border); padding-top: 1rem; font-weight: 650; }
+.reader dd { color: var(--muted); margin: 0.3rem 0 1rem; }
+.reader a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--target); font-weight: 650; }

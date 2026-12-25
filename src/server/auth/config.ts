@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { ApiError } from "@/server/http/errors";
+import { localDemo } from "./local-demo";
 
 const optional = z.preprocess((value) => value === "" ? undefined : value, z.string().trim().min(1).optional());
 const configSchema = z.object({
@@ -32,10 +33,17 @@ export function authConfig(env: Record<string, string | undefined> = process.env
   };
 }
 
-export function sessionCookie(origin: string) {
+type SessionRequest = {
+  headers: { get(name: string): string | null };
+  cookies: { has(name: string): boolean };
+};
+
+export function sessionCookie(origin: string, request?: SessionRequest) {
   const secure = new URL(origin).protocol === "https:";
+  const demo = process.env.NODE_ENV === "development" && request && localDemo(request.headers.get("host"));
   return {
-    name: secure ? "__Secure-authjs.session-token" : "authjs.session-token",
+    name: demo && request?.cookies.has(demo.cookieName) ? demo.cookieName
+      : secure ? "__Secure-authjs.session-token" : "authjs.session-token",
     options: { httpOnly: true, secure, sameSite: "lax" as const, path: "/" },
   };
 }

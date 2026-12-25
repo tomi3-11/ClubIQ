@@ -1,0 +1,83 @@
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-block: calc(var(--section) * -0.48);
+  padding-block: clamp(1.75rem, 3.5vw, 2.5rem);
+  border-block: 1px solid var(--border);
+}
+.facts div { display: flex; align-items: center; gap: 1.25rem; }
+.facts div + div { border-inline-start: 1px solid var(--border); padding-inline-start: clamp(1rem, 3.5vw, 3.5rem); }
+.facts dd, .marks strong {
+  order: -1;
+  font-size: clamp(2.25rem, 3.6vw, 3.25rem);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.065em;
+  white-space: nowrap;
+}
+.facts dt { max-inline-size: 16ch; font-size: 0.9375rem; line-height: 1.45; color: var(--muted); }
+.tracks, .marks, .steps { margin-block: 2.5rem 0; }
+.tracks { align-items: stretch; }
+.tracks article {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  border-radius: 1rem;
+  padding: clamp(1.5rem, 3vw, 2.75rem);
+}
+.tracks article:last-child { background: var(--surface-subtle); }
+.tracks article:first-child p:first-child { color: var(--accent); }
+.tracks article h3 { font-size: clamp(1.8rem, 2.8vw, 2.5rem); }
+.tracks .schedule { font-weight: 650; margin-block-start: 1.75rem; }
+.schedule span { display: inline-block; margin-left: 0.75rem; }
+.tracks p + p { margin-block-start: 1rem; }
+.tracks p:last-of-type { margin-block-end: 2rem; }
+.tracks a { margin-top: auto; min-height: var(--public-target); padding-inline: 1.5rem; font-size: 1rem; }
+.steps, .marks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+}
+.steps li { border-top: 1px solid var(--border); padding-top: 1.5rem; }
+.steps li h3 { font-size: 1.35rem; }
+.steps p, .marks p, .introduction p { margin-block-start: 1rem; color: var(--muted); font-size: 1rem; }
+.introduction { display: flex; justify-content: space-between; align-items: end; gap: 1.25rem; }
+.introduction p { max-inline-size: 44ch; }
+.marks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.marks article { padding: 1.75rem 1.5rem; border-radius: 1rem; border: 1px solid var(--border); }
+.marks strong { display: block; margin-bottom: 1.75rem; }
+.marks article h3 { font-size: 1.25rem; }
+.weights div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--border);
+  padding-block: 1rem;
+}
+.weights div:last-child { border-bottom: 1px solid var(--border); }
+.weights dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (width < 64rem) {
+  .marks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .schedule span { display: block; margin-left: 0; }
+  .facts div { flex-direction: column; align-items: start; gap: 0.75rem; }
+  .facts dt { padding-inline-end: 0.5rem; }
+}
+@media (width < 48rem) {
+  .steps, .introduction { display: block; }
+  .steps li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 0.75rem; padding-block: 1.25rem; }
+  .steps li h3 { font-size: 1.125rem; }
+  .steps p { margin: 0; }
+  .facts dt { font-size: 0.8125rem; }
+  .facts div + div { padding-inline-start: 0.6rem; }
+  .facts div:last-child dt { padding: 0; }
+  .facts div { min-width: 0; }
+  .facts dd { font-size: 2rem; }
+}
+@media (width < 36rem) {
+  .marks { grid-template-columns: 1fr; }
+  .marks article { display: grid; grid-template-columns: 3rem 1fr; gap: 0.65rem; padding: 1.25rem; }
+  .marks strong { grid-row: span 2; margin: 0; font-size: 2rem; }
+  .marks p { margin: 0; }
+}

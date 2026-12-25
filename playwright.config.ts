@@ -18,6 +18,7 @@ export default defineConfig({
     timeout: 45_000,
     env: {
       NEXT_TELEMETRY_DISABLED: "1",
+      CLUBIQ_LOCAL_DEMO: "0",
       APP_URL: baseURL,
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgresql://clubiq:clubiq-local-only@127.0.0.1:5434/clubiq",
       JOBS_SECRET: "clubiq-browser-tests-jobs-secret-000000",

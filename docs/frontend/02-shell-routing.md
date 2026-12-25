@@ -9,7 +9,7 @@ Use Next.js App Router route groups for layouts without URL leakage: (public), (
 
 | Experience | Route root | Authorization |
 |---|---|---|
-| Public | /, /roadmaps, /roadmaps/[slug], /cohorts, /register/[slug] | Anonymous; register submit U |
+| Public | /, /programs, /roadmaps, /roadmaps/[slug], /sessions, /resources, /community, /partners, /cohorts, /register/[slug], /privacy | Anonymous browsing. Friday Studio registration requires a verified account. |
 | Auth | /sign-in, /auth/check-email, /auth/error, /invite/accept | Auth.js callbacks on /api/auth/*, invite acceptance U |
 | Account | /account, /account/applications, /account/applications/[id], /account/profile | Verified U, own applications |
 | Student | /app and children | Active M; C for cohort content, active enrolment for writes |
@@ -19,29 +19,45 @@ F03–F10 list child routes. Use stable slugs for public and IDs for actual priv
 
 ## Public shell
 
-Centered full-width header within 1320px, approved mark + App Factory / ClubIQ identity on left; Home, Roadmaps, Cohorts on right, Sign in outline or text, Join cohort primary if registration open. Signed-in user sees Open ClubIQ or My applications based on role. Reference's demo chooser and browser chrome are not part of product. Mobile header uses icon-labeled accessible menu with same links, not horizontally scrolling links. Sticky optional but never obscures focused headings/anchors. Footer forest block with white text, useful links (roadmaps, cohorts, privacy notice, approved contact only); no fake contact links or repeated slogan.
+Use a centered header up to 1320px wide with the App Factory name and ClubIQ identity on the left. The review build uses typeset lowercase initials alongside the wordmark pending an approved brand asset. Set all public text in 'Space Grotesk', Arial, sans-serif.
+
+**Home · Programs · Roadmaps · Sessions · Resources · Community · Partners** is the required order on desktop and mobile. Keep Sign in and Join cohort separate. For authenticated visitors, show My applications or Open ClubIQ with the server-authorized destination. Show Join cohort only for the published Friday Studio intake when registration is open and the privacy notice is available. Wednesday LeetCode and DSA requires no registration. Never redirect Join cohort to a different open cohort.
+
+The seven links open /, /programs, /roadmaps, /sessions, /resources, /community and /partners. Keep the destinations in `public-links.ts`. Indicate the current page or section, including after Back and Forward. Footer links to student projects and industry experiences open /community#projects and /community#industry.
+
+Use a labeled Menu disclosure at narrow widths. Close it on selection, outside focus or Escape and restore focus to Menu on Escape. Use a forest footer with the same approved destinations, cohort details, privacy notice and Back to top. Keep private data and unapproved contact details out of public navigation.
+
+## Local role preview
+
+The [local development app](LOCAL-DEMO.md) has a Demo mode switch across all four layouts. It opens the Member workspace and exposes Regular, Member and Leader choices. Switching replaces only the demo session. Turning it off returns to the previous login if still valid. Use normal authorization and landing routes. Never simulate recent verification. Production builds exclude the switcher and session endpoint. Test real sign-in separately with demo mode disabled.
+
+## Shared workspace navigation
+
+Both workspaces span the viewport. Anchor the sage sidebar to the left. Extend the sticky top bar to the right edge. Centre the main content within the remaining space and limit it to 1440px. Keep the page title, breadcrumbs and contextual action in the main content.
+
+The desktop sidebar is 248px wide at default text size. Collapse it to a 76px rail with labels on hover and keyboard focus. Keep the current link visible on short screens. Store only the compact preference in the `clubiq-sidebar` cookie. Below 64rem, use a labelled Menu button and a drawer with full link labels. Close on navigation or Escape and restore focus when dismissed.
+
+The header contains the sidebar control, the applicable cohort or workspace name, Find a page and Account. Use the same role and cohort links for the sidebar, drawer and page finder. Ctrl+K or ⌘K opens the finder outside form fields, code editors and other dialogs. Support filtering, arrow keys, Enter and Escape. Preserve unsaved-work warnings and restore focus when dismissed.
+
+Show initials and the signed-in name when available. Account includes Profile, My applications and Sign out. Active leaders can switch between the member and leadership workspaces. Keep authorization on the server.
 
 ## Member shell
 
-Desktop sidebar (248px) on pale canvas, brand and optional cohort switcher at top, selected item forest background or subtle sage with forest leading indicator. Groups:
+- **Learn** — Overview, Roadmap, Sessions, Assignments, Progress.
+- **Club** — Reports, Members.
 
-- **Learn:** Overview, Roadmap, Sessions, Assignments, Progress.
-- **Club:** Reports, Members.
-- Bottom: My applications, Profile/Sign out; leader who is also a member can switch to Leader workspace.
+Show eligible active and completed enrolments from /me/cohorts, preferring active enrolments. Mark completed cohorts read-only. Display a single selection as a label, and a switcher for multiple choices. Changing cohorts updates the URL. Members and Reports have their own club-wide scope. Without an eligible enrolment, offer Overview, Reports, Members and a link to explore Friday Studio.
 
-Cohort switcher lists eligible active/completed enrolments from /me/cohorts, active preferred; select writes URL query (or cohort path), no all-cohort privileged query. Show completed label/read-only; withdrawn listed only if appropriate with no selectable private content. If no active enrolment, still show directory and club-wide reports allowed to M and other eligible history; disabled/empty learning routes with actionable apply link. Member navigation may omit unavailable actions, but public/applicant status remains accessible. Mobile: topbar with menu, current cohort switcher and account menu; sidebar offcanvas with focus handling and close after nav.
-
-Member header: page breadcrumb or short section title, active cohort label, account menu. No fake notification bell. Content wide and functional, no hero photo on every page.
+The active overview prioritizes the next published session. If no session is scheduled, surface a saved draft or unstarted assignment when available. Only resume the current revision directly. Show deadlines in EAT, keep released assignments without deadlines visible after dated work, and count each submitted assignment once even during a retry. Completed cohorts show history without prompts to start work.
 
 ## Leader shell
 
-Same family and brand, left sidebar with dark forest brand panel or sage background rather than all-dark dashboard; selected nav forest with inverse text. Scope selector shows chosen cohort and semester (admin lists can choose all where actual APIs support it). Main header title + real primary action + compact filter bar. Groups:
+Use the shared shell with the selected cohort and semester on scoped pages. The leadership overview shows enrolment, registration availability, pending applications, the next published session and links to review cohort work. Link directly to the selected cohort's progress and pending queue. Show the first five applications without implying a total.
 
 - **Overview** — admin home.
-- **Club** — Members, Cohorts & semesters, Applications.
+- **Club** — Members, Invitations, Semesters, Cohorts, Applications.
 - **Programme** — Roadmaps, Sessions, Assignments.
 - **Operations** — Reports, Attendance, Partners & contracts, Audit.
-- Account menu — Profile, Sign out, switch to member experience (if active member).
 
 No duplicate menu items for edit screens. Explicit breadcrumbs from context (e.g. Cohort / Sessions / Session). Use query/path scope not hidden global mutable local storage. Never allow a user to switch to a role they don't have. Leaders can administer all cohorts but use student submit actions only for themselves if enrolled.
 

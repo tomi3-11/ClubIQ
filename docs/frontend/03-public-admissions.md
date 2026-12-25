@@ -8,8 +8,13 @@
 | Page | Route | Data |
 |---|---|---|
 | Home | / | GET /public/roadmaps, /public/cohorts; approved editorial content |
-| Public roadmap index | /roadmaps | GET /public/roadmaps |
+| Programs | /programs | Programme documents, published schedule, roadmap and Friday cohort projections |
+| Public roadmap index | /roadmaps | GET /public/roadmaps and the first published programme curriculum |
 | Public roadmap detail | /roadmaps/[slug] | GET /public/roadmaps/:slug |
+| Sessions | /sessions | Published semester dates and matching public roadmap weeks |
+| Resources | /resources | Public programme roadmaps and online guides for published topics |
+| Community | /community | Approved editorial summaries of the 2026 projects and industry experiences |
+| Partners | /partners | Public contribution opportunities and local proposal templates |
 | Cohort directory | /cohorts | GET /public/cohorts |
 | Cohort registration | /register/[slug] | GET /public/cohorts/:slug, GET /me, own application list; POST /cohorts/:cohortId/applications |
 | Sign in / email sent / error | /sign-in, /auth/check-email, /auth/error | Auth.js /api/auth/* |
@@ -23,20 +28,40 @@ All API paths relative to /api/v1 except Auth.js. Public pages may be split into
 
 ## Home
 
-- Large editorial two-column hero (text ~55%, approved imagery ~45%; mobile stacks). Clear heading about learning/building with App Factory, 1–2 sentences on engineering practice, primary lime CTA "Explore cohorts" / "Apply now" only when open, secondary outline "View roadmaps". One approved real session photo or licensed illustrative art (caption if illustrative) with calm crop and rounded corners; omit image rather than misleading asset. Do not extract artwork from reference without permission.
-- Below hero, compact facts strip derived from actual published data: number of available learning tracks, weeks of selected roadmap if meaningful, next cohort date if published; skip absent or ambiguous stats. No fixed 12/08/02 copied from demo.
-- Two-track curriculum showcase: complementary cards for LeetCode and App Factory, plus future tracks when returned. Include count, concise summary, link to actual slug; show no placeholder "coming soon" card unless real public status.
-- A short explanation of programme methodology and registration journey (verify identity, submit, review). A forest/lime next-cohort callout when open, otherwise link to cohort catalogue.
-- Footer as F02. No sponsor logos or unconfirmed impact metrics. If community/programme/partner editorial sections added, use approved content; partnerships are not queried from leader registry.
+Use the [public shell](02-shell-routing.md) in this order — Home, Programs, Roadmaps, Sessions, Resources, Community, Partners. Sign in and Join cohort are separate actions. Each item must resolve to implemented content. Dedicated public pages follow the approved batch sequence.
 
-## Roadmaps — signature experience
+- Introduce App Factory at USIU-Africa with a two-column editorial hero, a captioned workshop illustration, a Friday cohort link and a Roadmaps link. Stack the content on mobile.
+- Label historical accomplishments with the reporting year. Use documented aggregate outcomes and selected projects only. Never use the private partner registry or unpublished records as a public source.
+- Present two complementary tracks. The ten Wednesday LeetCode and DSA sessions begin 13 January 2027 and require no registration. The twelve Friday Studio sessions begin 15 January 2027. Only Friday Studio accepts cohort applications, with intakes aligned to USIU-Africa semesters.
+- Link published curricula and use the semester schedule for session times. Show the actual Friday registration status in the next-cohort callout. Offer Join cohort only for the open, published Studio intake with a configured privacy notice. Never substitute another intake.
+- Keep detailed curriculum, schedule, learning resources and partnership information on their respective pages.
 
-Layout inspired by expandable W01/W02 reference, but dynamic and database-driven. Index presents each track with editorial summary, week count, milestone count, and "Explore roadmap". Detail title + summary + published revision/date if available, link back to index. Use a track switcher backed by actual published roadmaps (stable slug links); no fake LeetCode page when not published.
+## Programs
 
-- On desktop, a compact overview rail of numbered weeks grouped by actual milestone metadata, with a subtle connecting line; main expandable stacked week rows. A mini week overview is optional when count long enough to aid navigation. Do not hardcode milestone names/8+4 weeks, or assume Friday/Wednesday dates. Track filters and milestone filters derive from published fields; hide filters when unneeded.
-- Each row: monospace week label, actual title/milestone, chevron, count of planned topics if provided. Expanded sage panel contains objectives, session template topics/descriptions, resource links; optional milestone/prerequisite only when represented in backend output, not an invented "what you produce/how checked" field. Real resource URL links safe and clearly external. Expanded content never includes private assignment data/hidden tests/meeting link.
-- Support click/keyboard expand, optional expand/collapse all, deep link to week via hash, visible focus, anchor navigation. Active week selection indicates browsing only, never implies progress for public visitor. Use subtle transitions respecting reduced motion. On mobile rail becomes compact jump select or horizontally scrollable clearly labeled week nav; rows become single-column.
-- Empty: "Roadmap not published yet" with return to index/cohorts. 404 for unknown/unpublished slug. Draft edits never visible. Use public projections, not admin revision endpoints.
+Explain the student experience, time commitment and assessment for each track. Keep Friday's proposed 100-point breakdown separate from the DSA percentage weights. Show the first session dates in East Africa Time. Link each track to its published guide. Only the Friday Studio callout may offer registration.
+
+## Roadmaps
+
+The index opens the published Friday Studio curriculum by default, falling back to DSA if that is the only published programme track. Preserve the catalogue and pagination for other public entries. Direct slug routes show the requested published revision, with a route back to the index.
+
+- Use a track switcher and a compact week menu. Derive phase ranges from published week metadata. Keep phase selections in the URL and omit phase filters when there is only one phase or none.
+- Use numbered, expandable rows with thin dividers and a sage background for the expanded week. Present studio activities, deliverables and assessment side by side on desktop. DSA shows guided and backup problems, core work, the challenge or final reflection and a reasoning question. Stack the content on mobile.
+- Allow keyboard expansion, a direct week jump, copying a week link and visiting a shared fragment after reload. Public browsing never indicates personal completion. Show actual review milestones and link them to the corresponding weeks.
+- Use only published fields and safe external links. A missing or unpublished slug returns 404. Show distinct unavailable and empty states. Keep private submissions, grades, meeting links and drafts out of the public site.
+
+## Sessions
+
+Show the next four planned sessions that have yet to end. Use East Africa Time. Filter both the upcoming sessions and the full monthly timetable by track. Keep cancellations visible in the timetable. Only show a public week title, goals and link if the scheduled week belongs to the current published revision. Keep Wednesday practice open without registration.
+
+## Resources
+
+Support keyword search and category filtering together. Show a result count and a clear way to reset an empty search. Link to published roadmaps and offer online exercises only while their corresponding topics are published. Keep source documents, facilitator reports and private links off the shelf.
+
+## Community and Partners
+
+Label historical achievements with their year. Identify the scope of the university-wide Innovation Challenge and present the three Kasi na Maono selections with team and project names only. Keep documented visits, recruiting events and workshops distinct from active partnerships. Caption illustrative imagery.
+
+Offer mentoring, technical resources, workshops and project feedback as ways to help. Keep the private registry, agreements and personal contacts out of the public site. Visitors can edit and copy a proposal in their browser. Closing the dialog discards the text. The public contact channel is pending approval.
 
 ## Cohorts and registration
 

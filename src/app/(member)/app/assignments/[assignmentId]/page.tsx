@@ -5,6 +5,7 @@ import { idParam, requireMemberPage } from "../../data";
 import { WorkspaceTime } from "../../learning";
 import { panel, Workspace } from "../../workspace";
 import { AssignmentContent, AssignmentFacts } from "../assignment-content";
+import { ManualBadge } from "../review-meta";
 import { StartDraft } from "../start-draft";
 import { assignmentForMember } from "../work-data";
 import { submissionLabels } from "../work-types";
@@ -32,6 +33,10 @@ export default async function AssignmentPage({ params }: PageProps<"/app/assignm
         </article>
         <section className={panel}>
           <h2>My attempts</h2>
+          {revision.kind === "CODE" && <div className="grid gap-2">
+            <ManualBadge />
+            <p className="text-sm text-muted">A club leader reads and scores your submitted code. Automated grading is off.</p>
+          </div>}
           {blockingReason && <p className="text-muted">{blockingReason}</p>}
           {draft && <ButtonLink href={`${path}/work/${draft.id}`} className="w-fit">{blockingReason ? "View saved draft" : "Continue draft"}</ButtonLink>}
           {!draft && !blockingReason && <StartDraft assignmentId={id} languages={revision.allowedLanguages} />}
@@ -39,8 +44,12 @@ export default async function AssignmentPage({ params }: PageProps<"/app/assignm
           <ul className="m-0 grid list-none gap-2 p-0">
             {attempts.filter((item) => item.status !== "DRAFT").map((item) => (
               <li key={item.id} className="grid gap-1 border-t border-border pt-3">
-                <Link href={`/app/submissions/${item.id}`} className="font-semibold underline">Attempt {item.attemptNumber}</Link>
-                <p className="text-sm text-muted">{submissionLabels[item.status]}</p>
+                <Link href={`/app/submissions/${item.id}`} className="font-semibold underline">
+                  Attempt {item.attemptNumber}{revision.kind === "CODE" && item.status === "GRADED" && " · View review"}
+                </Link>
+                <p className="text-sm text-muted">{submissionLabels[item.status]}
+                  {item.finalScore !== null && ` · ${item.finalScore} / ${revision.maxScore}`}
+                </p>
                 {item.submittedAt && <p className="text-sm"><WorkspaceTime value={item.submittedAt} /></p>}
               </li>
             ))}

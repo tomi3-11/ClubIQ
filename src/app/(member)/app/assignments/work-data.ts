@@ -1,7 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { ApiError } from "@/server/http/errors";
-import { evaluatorConfig } from "@/server/integrations/evaluator/judge0";
 import { uploadConfiguration } from "@/server/integrations/storage/private-blob";
 import { assertWorkOpen, assignmentScope } from "@/server/modules/assignments/access";
 import { assignmentRevision, revisionDto } from "@/server/modules/assignments/service";
@@ -61,5 +60,5 @@ function configured(read: () => unknown) {
 }
 
 export function workCapabilities() {
-  return { evaluator: configured(evaluatorConfig), uploads: configured(uploadConfiguration) };
+  return { uploads: configured(uploadConfiguration) };
 }

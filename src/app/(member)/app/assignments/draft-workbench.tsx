@@ -11,7 +11,8 @@ import { WorkspaceTime } from "../learning";
 import { AssignmentContent } from "./assignment-content";
 import { DraftAttachments } from "./attachments";
 import { CodeEditor } from "./code-editor";
-import { EvaluationHistory, initialRun } from "./evaluation-results";
+import { EvaluationHistory } from "./evaluation-results";
+import { ManualEvaluation } from "./manual-evaluation";
 import { textBytes, useDraft } from "./use-draft";
 import { deliverableLabels, languageLabels, type DraftFile, type Evaluation, type EvaluationEntry, type Language, type Revision, type Submission } from "./work-types";
 import { ApiRequestError, apiErrorMessage, apiRequest } from "@/shared/api-request";
@@ -25,28 +26,24 @@ const subscribe = (onChange: () => void) => {
 const wide = () => window.matchMedia(desktopQuery).matches;
 const mobile = () => false;
 
-export function DraftWorkbench({ submission, revision, initialFiles, initialEvaluation, evaluations, uploads, evaluator, due, allowLate, remaining }: {
+export function DraftWorkbench({ submission, revision, initialFiles, initialEvaluation, evaluations, uploads, previous, due, allowLate, remaining }: {
   submission: Submission; revision: Revision; initialFiles: DraftFile[]; initialEvaluation?: Evaluation; evaluations: EvaluationEntry[];
-  uploads: boolean; evaluator: boolean; due: string | null; allowLate: boolean; remaining: number | null;
+  uploads: boolean; previous?: Submission; due: string | null; allowLate: boolean; remaining: number | null;
 }) {
   const draft = useDraft(submission, revision);
   const desktop = useSyncExternalStore(subscribe, wide, mobile);
   const [tab, setTab] = useState("code");
   const [split, setSplit] = useState(false);
-  const [stdin, setStdin] = useState("");
-  const [currentRun, setCurrentRun] = useState(initialEvaluation);
-  const [runs, setRuns] = useState(evaluations);
-  const [mode, setMode] = useState<"SAMPLE" | "CUSTOM" | "finalize">();
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
   const [lost, setLost] = useState(false);
   const [readyIds, setReadyIds] = useState(initialFiles.filter((file) => file.state === "READY").map((file) => file.id));
   const lock = useRef(false);
   const versionKey = useRef<{ version: number; key: string } | null>(null);
   const perLanguage = useRef<Partial<Record<Language, string>>>({});
-  const results = useRef<HTMLElement>(null);
 
   const code = revision.kind === "CODE";
-  const disabled = !!mode || draft.conflict;
+  const disabled = submitting || draft.conflict;
   const need = (kind: Revision["requiredDeliverables"][number]) => revision.requiredDeliverables.includes(kind);
   const path = `/submissions/${submission.id}`;
 
@@ -59,51 +56,36 @@ export function DraftWorkbench({ submission, revision, initialFiles, initialEval
     draft.change({ language, sourceCode: perLanguage.current[language] ?? revision.starterSources[language] ?? "" });
   }
 
-  async function action(kind: NonNullable<typeof mode>) {
+  async function finalize() {
     if (lock.current || disabled) return;
     setError(undefined);
     const { language, sourceCode, writtenResponse, repositoryUrl, fileIds } = draft.values;
     const initialLanguage = language ?? revision.allowedLanguages[0];
-    if (kind !== "finalize" && (kind === "CUSTOM" && (textBytes(stdin) > 16_384 || stdin.includes("\0")))) {
-      setError("Custom input must be at most 16 KiB and contain no null characters.");
-      return;
-    }
     if (code && (!initialLanguage || !sourceCode.trim())) {
       setError("Choose a language and enter source code.");
       return;
     }
-    if (kind === "finalize" && ((need("text") && !writtenResponse.trim()) || (need("repository") && !repositoryUrl.trim()) ||
-        (need("pdf") && (!fileIds.length || fileIds.some((id) => !readyIds.includes(id)))))) {
+    if ((need("text") && !writtenResponse.trim()) || (need("repository") && !repositoryUrl.trim()) ||
+        (need("pdf") && (!fileIds.length || fileIds.some((id) => !readyIds.includes(id))))) {
       setError("Complete all required deliverables and attach a ready PDF if required.");
       return;
     }
     lock.current = true;
-    setMode(kind);
+    setSubmitting(true);
     try {
       if (code && !language && initialLanguage) draft.change({ language: initialLanguage });
       const version = await draft.save();
-      if (kind === "finalize") {
-        if (versionKey.current?.version !== version) versionKey.current = { version, key: crypto.randomUUID() };
-        await apiRequest<Submission>(`${path}/finalize`, {
-          method: "POST", body: { version }, key: versionKey.current.key,
-        });
-        window.location.assign(`/app/submissions/${submission.id}`);
-        return;
-      }
-      const run = await apiRequest<EvaluationEntry>(`${path}/runs`, {
-        method: "POST", body: kind === "SAMPLE" ? { mode: kind, language: initialLanguage }
-          : { mode: kind, language: initialLanguage, stdin },
+      if (versionKey.current?.version !== version) versionKey.current = { version, key: crypto.randomUUID() };
+      await apiRequest<Submission>(`${path}/finalize`, {
+        method: "POST", body: { version }, key: versionKey.current.key,
       });
-      setRuns((list) => [run, ...list]);
-      setCurrentRun(initialRun(run));
-      setTab("results");
-      results.current?.scrollIntoView({ block: "nearest" });
+      window.location.assign(`/app/submissions/${submission.id}`);
     } catch (error) {
       if (error instanceof ApiRequestError && [401, 403, 404].includes(error.status)) setLost(true);
       setError(apiErrorMessage(error));
     } finally {
       lock.current = false;
-      setMode(undefined);
+      setSubmitting(false);
     }
   }
 
@@ -120,10 +102,12 @@ export function DraftWorkbench({ submission, revision, initialFiles, initialEval
         </p>
         <Button variant="outline" pending={draft.saving} disabled={disabled || !draft.dirty}
           onClick={() => { void draft.save().catch(() => undefined); }}>Save draft</Button>
-        <Dialog trigger={<Button disabled={disabled || (code && !evaluator)}>Finalize submission</Button>}
-          title="Submit this attempt?" description="ClubIQ saves your current draft and submits an immutable attempt."
-          actions={<Button pending={mode === "finalize"} pendingLabel="Submitting…" disabled={!!mode}
-            onClick={() => action("finalize")}>Confirm submission</Button>}>
+        <Dialog trigger={<Button disabled={disabled}>{code ? "Submit for review" : "Finalize submission"}</Button>}
+          title="Submit this attempt?" description={code
+            ? "A club leader will review your code manually. You can’t change this attempt after submitting."
+            : "ClubIQ saves your current draft and submits an immutable attempt."}
+          actions={<Button pending={submitting} pendingLabel="Submitting…"
+            onClick={finalize}>Confirm submission</Button>}>
           <div className="grid gap-2">
             <p>Required: {revision.requiredDeliverables.map((item) => deliverableLabels[item]).join(", ")}.</p>
             {need("pdf") && <p>{draft.values.fileIds.length} PDF attachments selected.</p>}
@@ -135,7 +119,7 @@ export function DraftWorkbench({ submission, revision, initialFiles, initialEval
       </div>
       {draft.error && <p role="alert" className="ui-field__error">{draft.error}</p>}
       {draft.conflict && <Button variant="outline" className="w-fit" onClick={() => window.location.reload()}>Reload saved draft</Button>}
-      {error && mode !== "finalize" && <p role="alert" className="ui-field__error">{error}</p>}
+      {error && !submitting && <p role="alert" className="ui-field__error">{error}</p>}
     </div>
   );
 
@@ -172,28 +156,18 @@ export function DraftWorkbench({ submission, revision, initialFiles, initialEval
       </div>
       <CodeEditor language={draft.values.language ?? revision.allowedLanguages[0]} value={draft.values.sourceCode}
         onChange={(sourceCode) => draft.change({ sourceCode })} readOnly={disabled} />
-      {evaluator ? (
-        <div className="grid gap-3">
-          <p className="text-sm text-muted">Practice runs don’t count toward submitted attempts.</p>
-          <div><Button variant="accent" disabled={disabled} pending={mode === "SAMPLE"} pendingLabel="Queuing sample run…"
-            onClick={() => action("SAMPLE")}>Run samples</Button></div>
-          <details className="rounded-lg border border-border p-3">
-            <summary className="cursor-pointer font-semibold">Custom input</summary>
-            <div className="mt-3 grid gap-3">
-              <TextArea label="Standard input" rows={4} value={stdin} disabled={disabled} spellCheck={false}
-                onChange={(event) => setStdin(event.currentTarget.value)} help="Up to 16 KiB" />
-              <Button className="w-fit" variant="outline" pending={mode === "CUSTOM"} disabled={disabled}
-                pendingLabel="Queuing custom run…" onClick={() => action("CUSTOM")}>Run custom input</Button>
-            </div>
-          </details>
-        </div>
-      ) : <p className="text-muted">Code evaluation is unavailable. You can save your draft.</p>}
     </section>
   );
   const output = (
-    <section ref={results} className={panel}><h2>Results</h2>
-      <EvaluationHistory key={currentRun?.id} initial={currentRun} entries={runs} canAdvance={evaluator} />
-    </section>
+    <>
+      <ManualEvaluation key={previous?.id ?? submission.id} submission={previous ?? submission}
+        maxScore={revision.maxScore} previous={!!previous} />
+      {evaluations.length > 0 && <section className={panel}>
+        <h2>Results</h2>
+        <p className="text-sm text-muted">Previous practice runs. Automated evaluation is off.</p>
+        <EvaluationHistory initial={initialEvaluation} entries={evaluations} canAdvance={false} />
+      </section>}
+    </>
   );
   const instructions = <article className={panel}><AssignmentContent revision={revision} /></article>;
 
@@ -212,11 +186,9 @@ export function DraftWorkbench({ submission, revision, initialFiles, initialEval
           <Tabs.List aria-label="Coding workspace" className="ui-tabs__list">
             <Tabs.Trigger value="problem" className="ui-tab">Problem</Tabs.Trigger>
             <Tabs.Trigger value="code" className="ui-tab">Code</Tabs.Trigger>
-            <Tabs.Trigger value="results" className="ui-tab">Results</Tabs.Trigger>
           </Tabs.List>
           <Tabs.Content value="problem" className="ui-tabs__panel">{instructions}</Tabs.Content>
-          <Tabs.Content value="code" className="ui-tabs__panel">{editing}</Tabs.Content>
-          <Tabs.Content value="results" className="ui-tabs__panel">{output}</Tabs.Content>
+          <Tabs.Content value="code" className="ui-tabs__panel grid min-w-0 gap-4">{editing}{output}</Tabs.Content>
         </Tabs.Root>
       )}
     </>

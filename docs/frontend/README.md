@@ -17,7 +17,7 @@ The supplied reference is https://app-factory-five-demos.shadrackmaku.chatgpt.si
 2. **Applicant/member:** Verified identity and application status; active members have a cohort-specific learning workspace, schedule, assignments, code practice/evaluation, reports, attendance, progress and minimal directory. Completed enrolments are read-only; withdrawn members cannot read cohort material.
 3. **Leadership:** A calm, dense workspace for members, admission decisions, semester/cohort setup, roadmap revisions, sessions, reports, attendance, assignments, grading, partners/contracts and audit.
 
-Keep public navigation small and task-based. The reference's Program, Sessions, Resources, Community and Partners can be editorial sections or optional public static pages only when approved content exists; do not expose internal report files, schedules, partner records or add a CMS to satisfy demo navigation. The backend is the source of truth.
+Public navigation follows the [shell specification](02-shell-routing.md) in this order — Home, Programs, Roadmaps, Sessions, Resources, Community, Partners. Sign in and Join cohort are separate actions. Only Friday Studio accepts cohort registrations, with intakes following USIU-Africa semesters. Wednesday LeetCode and DSA requires no registration. Publish approved material only. Keep private reports, student details, meeting links and partner records out of public pages.
 
 ## Frontend implementation stack
 
@@ -52,7 +52,7 @@ Each document is an implementation unit, not a mandate to implement the whole pr
 ## Pending design choices
 
 - Light theme is the v1 default and only required product theme. A dark editor preference is optional; global dark mode is deferred.
-- Proposed font families are Space Grotesk display and Inter body, with system mono and an optional single italic serif editorial accent; verify available assets/licences. The screenshot-derived palette is normalized; live demo CSS/fonts were not inspected.
+- Use 'Space Grotesk', Arial, sans-serif throughout the public site. Workspaces use Space Grotesk headings, Inter body text and monospace for code.
 - Public copy, approved App Factory images/wordmark, privacy notice and official contact details require confirmation.
 - No public reports, partner records, student leaderboards, forums, chat, payment, AI grading or e-signature in MVP.
 - The private sidebar and code/editor interfaces are original designs adapted to the reference aesthetic; they are not present in the reference.

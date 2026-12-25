@@ -9,9 +9,6 @@ import { emailConfig, resendSender } from "@/server/integrations/email/send";
 import { decisionJobKind, deliverDecision } from "@/server/modules/admissions/decision-mail";
 import { deliverInvite } from "@/server/modules/members/invite-mail";
 import { inviteJobKind } from "@/server/modules/members/invites";
-import { evaluatorConfig, judge0 } from "@/server/integrations/evaluator/judge0";
-import { processCase } from "@/server/modules/evaluation/jobs";
-import { caseJobKind } from "@/server/modules/evaluation/service";
 import type { JobHandlers } from "./drain";
 
 function transport() {
@@ -20,13 +17,8 @@ function transport() {
   return { db: getDatabase(config.databaseUrl), options: { origin: config.appOrigin, limits: email, send: resendSender(email) } };
 }
 
+// Manual code review only. Leave evaluation jobs unclaimed even if provider credentials are present.
 export const jobHandlers: JobHandlers = new Map([
-  [caseJobKind, (job, signal) => {
-    const db = getDatabase(runtimeConfig().databaseUrl);
-    let config: ReturnType<typeof evaluatorConfig> | undefined;
-    try { config = evaluatorConfig(false); } catch { /* Previously accepted work can fail safely after configuration is revoked. */ }
-    return processCase(db, job, signal, config ? judge0(config) : null, config?.limits ?? { day: 1000, concurrency: 12, seconds: 120 });
-  }],
   [fileScanJob, (job, signal) => scanFile(
     getDatabase(runtimeConfig().databaseUrl), job, signal, privateStorage(process.env.BLOB_READ_WRITE_TOKEN), remoteScanner(),
   )],

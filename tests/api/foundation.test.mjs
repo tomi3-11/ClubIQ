@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { URL } from "node:url";
+import { URL, URLSearchParams } from "node:url";
 
 const url = process.env.TEST_APP_URL;
 const secret = process.env.TEST_JOBS_SECRET;
@@ -13,9 +13,10 @@ test("the root serves a ClubIQ landing page with links to the public catalogues"
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type"), /text\/html/);
   const page = await response.text();
-  assert.match(page, /<h1[^>]*>[\s\S]*?Build competence\.[\s\S]*?Practice engineering\.[\s\S]*?Solve real problems\.[\s\S]*?<\/h1>/);
+  assert.match(page, /<h1[^>]*>[\s\S]*?Build software[\s\S]*?that solves[\s\S]*?real[\s\S]*?problems\.[\s\S]*?<\/h1>/);
   assert.match(page, /href="\/roadmaps"/);
-  assert.match(page, /href="\/cohorts"/);
+  assert.match(page, /href="#intake-title"/);
+  assert.match(page, /No registration required/);
 });
 
 test("public catalogue routes render for anonymous visitors", async () => {
@@ -32,6 +33,16 @@ test("the production server excludes the design gallery", async () => {
   const response = await get("/design-system");
   assert.equal(response.status, 404);
   assert.doesNotMatch(await response.text(), /Example curriculum entries/);
+});
+
+test("the production build exposes no local role switcher", async () => {
+  const page = await get("/");
+  assert.doesNotMatch(await page.text(), /demo-session|Demo mode|clubiq\.example\.test/);
+  const response = await get("/demo-session", {
+    method: "POST", redirect: "manual", headers: { Origin: new URL(url).origin }, body: new URLSearchParams({ role: "leader" }),
+  });
+  assert.equal(response.status, 404);
+  assert.equal(response.headers.get("set-cookie"), null);
 });
 
 test("public liveness sends only status and a request ID", async () => {

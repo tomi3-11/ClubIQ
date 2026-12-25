@@ -1,34 +1,25 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { WorkspaceNavigation } from "@/app/(member)/app/workspace-navigation";
-import { WorkspaceAccount } from "@/app/(member)/app/workspace-account";
+import { WorkspaceShell } from "@/app/(member)/app/workspace";
+import { requireAccount } from "@/app/(public)/account/session";
+import { cohortsFor, requireLeaderPage, semestersFor } from "./data";
 import { Button, ButtonLink } from "@/components/ui/button";
 
 export { panel } from "@/app/(member)/app/presentation";
 export { PageLinks } from "@/app/(member)/app/workspace";
 
-export function AdminPage({ current, cohortId, title, crumbs, action, children }: {
+export async function AdminPage({ current, cohortId, title, crumbs, action, children }: {
   current: string; cohortId?: string; title: string; crumbs?: { href: string; text: string }[]; action?: ReactNode; children: ReactNode;
 }) {
+  const account = cohortId ? await requireLeaderPage("/admin") : await requireAccount("/admin");
+  const [cohorts, semesters] = cohortId ? await Promise.all([cohortsFor(account), semestersFor(account)]) : [[], []];
+  const terms = new Map(semesters.map(term => [term.id, term.name]));
   return (
-    <div className="mx-auto grid min-h-svh max-w-(--workspace-width) grid-cols-1 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-      <WorkspaceNavigation admin current={current} cohortId={cohortId} cohorts={[]} />
-      <main id="workspace-content" tabIndex={-1} className="grid min-w-0 grid-cols-1 content-start gap-6 px-4 py-8 sm:px-6 lg:py-10 xl:px-8">
-        <header className="grid gap-2">
-          {!!crumbs?.length && <nav aria-label="Breadcrumb" className="flex flex-wrap gap-2 text-sm">
-            {crumbs.map((item) => <Link key={item.href} href={item.href} className="underline">{item.text}</Link>)}
-          </nav>}
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="min-w-0 break-words">{title}</h1>
-            <div className="flex flex-wrap items-start gap-3">
-              {action}
-              <WorkspaceAccount admin className="hidden lg:block" />
-            </div>
-          </div>
-        </header>
-        {children}
-      </main>
-    </div>
+    <WorkspaceShell title={title} crumbs={crumbs} action={action} navigation={{
+      current, admin: true, cohortId, displayName: account.me.user.displayName,
+      cohorts: cohorts.map(({ id, name, semesterId }) => ({ id, name, detail: terms.get(semesterId) })),
+    }}>
+      {children}
+    </WorkspaceShell>
   );
 }
 

@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { chmod, mkdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { sessionCookie } from "../src/server/auth/config";
@@ -198,6 +198,67 @@ async function seed(tx: Transaction) {
   });
 }
 
+// Keep existing demo drafts untouched. This dedicated exercise has a published
+// review and a follow-up submission that a demo leader can grade.
+async function seedCodeReview(tx: Transaction) {
+  const { assignments, assignmentRevisions, clubSessions, cohortRoadmaps, cohorts, submissions, submissionReviews, users } = schema;
+  const title = "Find the first duplicate";
+  const exercises = await tx.select({ sessionId: assignments.sessionId, title: assignments.title })
+    .from(assignments).innerJoin(clubSessions, eq(assignments.sessionId, clubSessions.id))
+    .innerJoin(cohortRoadmaps, eq(clubSessions.cohortRoadmapId, cohortRoadmaps.id))
+    .innerJoin(cohorts, eq(cohortRoadmaps.cohortId, cohorts.id))
+    .where(and(eq(cohorts.slug, cohortSlug), inArray(assignments.title, ["Count distinct values", title])));
+  if (!exercises.length || exercises.some(item => item.title === title)) return;
+  const [member] = await tx.select({ id: users.id }).from(users).where(eq(users.email, identities.member.email));
+  const [leader] = await tx.select({ id: users.id, name: users.name }).from(users).where(eq(users.email, identities.leader.email));
+  if (!member || !leader) throw new Error("Missing local demo accounts.");
+  const [work] = await tx.insert(assignments).values({
+    sessionId: exercises[0].sessionId, title, lifecycle: "PUBLISHED", publishAt: daysFromNow(-5),
+  }).returning();
+  const [revision] = await tx.insert(assignmentRevisions).values({
+    assignmentId: work.id, title, kind: "CODE", state: "PUBLISHED", revisionNumber: 1, publishedAt: daysFromNow(-5),
+    instructionsJson: document("Write a function that returns the first integer encountered twice as you scan an array from left to right. Return null if every value is unique. Aim for a single pass."),
+    requiredDeliverables: ["code"], maxScore: 20, allowedLanguages: ["javascript"],
+    starterSources: { javascript: "function firstDuplicate(values) {\n  // Write your solution here.\n}" },
+    publicExamples: [{ label: "Two repeated values", input: "[4, 2, 3, 2, 4]", expectedOutput: "2" }],
+    rubricJson: { criteria: [
+      { title: "Correctness", description: "Returns the first repeat and handles empty or distinct inputs.", maxPoints: 12 },
+      { title: "Efficiency", description: "Uses a single pass with efficient lookups.", maxPoints: 8 },
+    ] },
+  }).returning();
+  await tx.update(assignments).set({ currentRevisionId: revision.id }).where(eq(assignments.id, work.id));
+  const sourceCode = [
+    "function firstDuplicate(values) {",
+    "  const seen = [];",
+    "",
+    "  for (const value of values) {",
+    "    if (seen.includes(value)) return value;",
+    "    seen.push(value);",
+    "  }",
+    "",
+    "  return null;",
+    "}",
+  ].join("\n");
+  const reviewedAt = daysFromNow(-1);
+  const feedback = "Your function returns the first repeated value in the right order. The early return makes the loop easy to follow.\n\nTry an empty array, all unique values and a repeated zero. Then compare the lookup cost of an array and a Set as the input grows.";
+  const attempt = { assignmentId: work.id, revisionId: revision.id, userId: member.id, language: "javascript" as const };
+  const [first] = await tx.insert(submissions).values({
+    ...attempt, sourceCode, attemptNumber: 1, status: "GRADED", finalScore: 16, feedback,
+    createdAt: daysFromNow(-3), submittedAt: daysFromNow(-2), updatedAt: reviewedAt, gradedAt: reviewedAt,
+  }).returning();
+  await tx.insert(submissionReviews).values({
+    submissionId: first.id, reviewerUserId: leader.id, reviewerName: leader.name, createdAt: reviewedAt,
+    score: 16, feedback, lineComments: [
+      { line: 5, comment: "An array lookup scans the values again on every pass. Try a Set with has() and add() to keep the overall work linear on average." },
+      { line: 9, comment: "Good choice of null here. Zero can be a valid duplicate, so it needs to be distinct from the no-match case." },
+    ],
+  });
+  await tx.insert(submissions).values({
+    ...attempt, attemptNumber: 2, status: "REVIEW_PENDING", submittedAt: now,
+    sourceCode: sourceCode.replace("[]", "new Set()").replace("seen.includes", "seen.has").replace("seen.push", "seen.add"),
+  });
+}
+
 async function createCredentials() {
   await mkdir(directory, { mode: 0o700, recursive: true });
   await chmod(directory, 0o700);
@@ -205,6 +266,7 @@ async function createCredentials() {
     await tx.execute(sql`select pg_advisory_xact_lock(887233)`);
     const [existing] = await tx.select({ id: schema.cohorts.id }).from(schema.cohorts).where(eq(schema.cohorts.slug, cohortSlug));
     if (!existing) await seed(tx);
+    await seedCodeReview(tx);
     const sessions = Object.entries(identities);
     const people = await tx.select({ id: schema.users.id, email: schema.users.email }).from(schema.users)
       .where(inArray(schema.users.email, sessions.map(([, user]) => user.email)));
@@ -233,7 +295,12 @@ async function createCredentials() {
 }
 
 try {
-  await createCredentials();
+  if (process.argv.includes("--reviews-only")) {
+    await db.transaction(async tx => {
+      await tx.execute(sql`select pg_advisory_xact_lock(887233)`);
+      await seedCodeReview(tx);
+    });
+  } else await createCredentials();
 } catch (error) {
   const cause = error instanceof Error && error.cause ? error.cause : error;
   const details = cause && typeof cause === "object" ? cause as { code?: string; constraint?: string } : {};

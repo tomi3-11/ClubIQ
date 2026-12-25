@@ -71,6 +71,13 @@
       "when": 1797942855718,
       "tag": "0009_spring_programme",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798241127118,
+      "tag": "0010_manual_code_reviews",
+      "breakpoints": true
     }
   ]
 }

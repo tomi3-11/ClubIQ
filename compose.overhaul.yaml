@@ -63,6 +63,7 @@ services:
     environment:
       <<: *app-environment
       APP_URL: http://localhost:${CLUBIQ_PREVIEW_PORT:-3100}
+      CLUBIQ_LOCAL_DEMO: ${CLUBIQ_LOCAL_DEMO:-1}
     ports:
       - "127.0.0.1:${CLUBIQ_PREVIEW_PORT:-3100}:3000"
     depends_on:

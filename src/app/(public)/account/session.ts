@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createAccess } from "@/server/auth/access";
@@ -17,7 +17,8 @@ export function signInHref(returnTo: string) {
 export const readAccount = cache(async () => {
   const jar = await cookies();
   const config = runtimeConfig();
-  const token = jar.get(sessionCookie(config.appOrigin).name)?.value;
+  const request = process.env.NODE_ENV === "development" ? { headers: await headers(), cookies: jar } : undefined;
+  const token = jar.get(sessionCookie(config.appOrigin, request).name)?.value;
   if (!token) return { state: "anonymous" as const };
 
   const db = getDatabase(config.databaseUrl);

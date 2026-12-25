@@ -34,7 +34,7 @@ export function Tabs({
   return (
     <TabsPrimitive.Root defaultValue={defaultValue} activationMode="manual"
       className={desktopColumns ? "grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,.85fr)]" : undefined}>
-      <TabsPrimitive.List aria-label={label} className={desktopColumns ? "ui-tabs__list lg:hidden" : "ui-tabs__list"}>
+      <TabsPrimitive.List aria-label={label} className={desktopColumns ? "ui-tabs__list ui-tabs__list--mobile" : "ui-tabs__list"}>
         {items.map(({ id, label: tab }) => <TabsPrimitive.Trigger key={id} value={id} className="ui-tab">{tab}</TabsPrimitive.Trigger>)}
       </TabsPrimitive.List>
       {items.map(({ id, content }) => <TabsPrimitive.Content key={id} value={id} forceMount={desktopColumns ? true : undefined}

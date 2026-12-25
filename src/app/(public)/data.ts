@@ -45,8 +45,6 @@ export function readCohorts(limit: number, cursor?: string | string[], openOnly 
   }));
 }
 
-export const readOpenCohorts = cache(() => readCohorts(2, undefined, true));
-
 export const readRoadmap = cache((slug: string) => readPublic((db) => publicRoadmap(db, slug)));
 export const readCohort = cache((slug: string) => readPublic((db) => getPublicCohort(db, slug)));
 
@@ -56,7 +54,7 @@ export const readProgrammeRoadmaps = cache(() => readPublic((db) => publicRoadma
 
 export const readSpringSchedule = cache(() => readPublic((db) => db.select({
   track: tracks.slug, week: roadmapWeeks.weekNumber, startsAt: clubSessions.startsAt, endsAt: clubSessions.endsAt,
-  status: clubSessions.status,
+  status: clubSessions.status, weekId: roadmapWeeks.id,
 }).from(cohorts)
   .innerJoin(cohortRoadmaps, eq(cohortRoadmaps.cohortId, cohorts.id))
   .innerJoin(tracks, eq(tracks.id, cohortRoadmaps.trackId))

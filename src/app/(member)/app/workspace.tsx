@@ -1,40 +1,61 @@
+import { ChevronRight } from "lucide-react";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { memberEnrolments, type Enrolment, type MemberAccount } from "./data";
-import { WorkspaceNavigation } from "./workspace-navigation";
-import { WorkspaceAccount } from "./workspace-account";
+import { WorkspaceNavigation, type NavigationProps } from "./workspace-navigation";
+import styles from "./workspace.module.css";
 
-export async function Workspace({ account, cohort, current, title, children }: {
+export async function WorkspaceShell({ navigation, title, crumbs, action, context, children }: {
+  navigation: NavigationProps; title: string; crumbs?: { href: string; text: string }[];
+  action?: ReactNode; context?: ReactNode; children: ReactNode;
+}) {
+  const compact = (await cookies()).get("clubiq-sidebar")?.value === "compact";
+  return (
+    <div className={styles.shell}>
+      <WorkspaceNavigation {...navigation} initialCompact={compact} />
+      <main id="workspace-content" tabIndex={-1} className={styles.main}>
+        <header className="grid gap-2">
+          {!!crumbs?.length && <nav aria-label="Breadcrumb" className={styles.crumbs}>
+            {crumbs.map(item => <span key={item.href}>
+              <Link href={item.href}>{item.text}</Link><ChevronRight size={15} aria-hidden="true" />
+            </span>)}
+          </nav>}
+          <div className={styles.pageHeader}>
+            <div className={styles.title}>
+              <h1>{title}</h1>
+              {context}
+            </div>
+            {action}
+          </div>
+        </header>
+        {children}
+      </main>
+    </div>
+  );
+}
+
+export async function Workspace({ account, cohort, current, title, action, context, children }: {
   account: MemberAccount;
   cohort?: Enrolment;
   current: string;
   title: string;
+  action?: ReactNode;
+  context?: ReactNode;
   children: ReactNode;
 }) {
   const enrolments = await memberEnrolments(account);
   const selected = cohort ?? enrolments.find((item) => item.status === "ACTIVE") ?? enrolments[0];
   return (
-    <div className="mx-auto grid min-h-svh max-w-(--workspace-width) grid-cols-1 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-      <WorkspaceNavigation current={current} cohortId={selected?.cohort.id} leader={account.me.membership?.role === "LEADER"} cohorts={enrolments.map(({ cohort, status }) => ({
-        id: cohort.id, name: cohort.name, completed: status === "COMPLETED",
-      }))} />
-      <main id="workspace-content" tabIndex={-1} className="grid min-w-0 grid-cols-1 content-start gap-6 px-4 py-8 sm:px-6 lg:py-10 xl:px-8">
-        <header className="flex items-start justify-between gap-4">
-          <div className="grid min-w-0 gap-2">
-            {cohort && (
-              <p className="text-sm font-semibold text-primary">
-                <Link href={`/app?cohort=${cohort.cohort.id}`}>{cohort.cohort.name}</Link>
-                {cohort.status === "COMPLETED" && " · Completed enrolment"}
-              </p>
-            )}
-            <h1 className="break-words">{title}</h1>
-          </div>
-          <WorkspaceAccount leader={account.me.membership?.role === "LEADER"} className="hidden lg:block" />
-        </header>
-        {children}
-      </main>
-    </div>
+    <WorkspaceShell title={title} action={action} context={context} navigation={{
+      current, displayName: account.me.user.displayName, cohortId: selected?.cohort.id, leader: account.me.membership?.role === "LEADER",
+      cohorts: enrolments.map(({ cohort, status }) => ({
+        id: cohort.id, name: cohort.name, detail: status === "COMPLETED" ? "Completed · Read only" : undefined,
+      })),
+    }}>
+      {children}
+    </WorkspaceShell>
   );
 }
 

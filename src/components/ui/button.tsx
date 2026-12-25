@@ -29,7 +29,7 @@ export function Button({
       disabled={disabled || pending}
       aria-busy={pending || undefined}
     >
-      {pending ? <LoaderCircle className="ui-spin" aria-hidden="true" size={18} /> : null}
+      {pending ? <LoaderCircle className="ui-spin" aria-hidden="true" size={16} /> : null}
       {pending && pendingLabel ? pendingLabel : children}
     </button>
   );

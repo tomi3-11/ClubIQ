@@ -1,0 +1,60 @@
+.bar ~ * { --demo-bar-height: calc(var(--target) + 1px); }
+.bar {
+  container-type: inline-size;
+  background: var(--surface-subtle);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.controls, .toggle, .roles { display: flex; align-items: center; }
+.controls {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding-inline: clamp(0.75rem, 2.5vw, 2.5rem);
+  gap: 0.25rem;
+}
+.controls button {
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  padding: 0;
+  min-block-size: var(--target);
+}
+.toggle { gap: 0.6rem; }
+.track {
+  display: flex;
+  align-items: center;
+  width: 2.25rem;
+  height: 1.25rem;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--muted);
+}
+.track::after {
+  content: "";
+  display: block;
+  width: 0.875rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--canvas);
+}
+.toggle[aria-checked="true"] .track { background: var(--primary); justify-content: end; }
+.toggle[aria-checked="true"] .track::after { background: var(--accent); }
+.hint { font-weight: 500; color: var(--muted); }
+.roles span { display: block; padding: 0.25rem 1rem; border-radius: var(--radius-pill); }
+.roles button:hover:enabled span { text-decoration: underline; }
+.roles button[aria-pressed="true"] span { background: var(--primary); color: var(--canvas); }
+@container (width < 32rem) {
+  .wide { display: none; }
+  .toggle { gap: 0.35rem; }
+  .roles span { padding-inline: 0.5rem; }
+}
+@container (width < 23rem) {
+  .toggle svg { display: none; }
+  .controls { font-size: 0.8125rem; }
+}
+@container (width < 19rem) {
+  .controls, .roles { flex-wrap: wrap; justify-content: center; }
+  .controls button { min-block-size: max(44px, 1.75rem); }
+  .roles span { white-space: nowrap; }
+}

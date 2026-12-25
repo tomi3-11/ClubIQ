@@ -12,6 +12,7 @@ export default function nextConfig(phase: string): NextConfig {
     },
     poweredByHeader: false,
     devIndicators: false,
+    ...(development ? { pageExtensions: ["dev.tsx", "dev.ts", "tsx", "ts", "jsx", "js"] } : {}),
     allowedDevOrigins: development ? ["localhost", "127.0.0.1"] : undefined,
     turbopack: {
       root: process.cwd(),

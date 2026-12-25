@@ -17,8 +17,8 @@ type Criterion = NonNullable<Revision["rubricJson"]>["criteria"][number];
 const languages = Object.keys(languageLabels) as Language[];
 const bytes = (value: string) => new TextEncoder().encode(value).length;
 
-export function AssignmentEditor({ initial, assignmentPath, evaluator, hasFinalAttempts }: {
-  initial: Revision; assignmentPath: string; evaluator: boolean; hasFinalAttempts: boolean;
+export function AssignmentEditor({ initial, assignmentPath, hasFinalAttempts }: {
+  initial: Revision; assignmentPath: string; hasFinalAttempts: boolean;
 }) {
   const [saved, setSaved] = useState(initial);
   const [title, setTitle] = useState(initial.title);
@@ -69,7 +69,6 @@ export function AssignmentEditor({ initial, assignmentPath, evaluator, hasFinalA
   const api = `/admin/assignment-revisions/${initial.id}`;
   const testPage = `${assignmentPath}/revisions/${initial.id}/tests`;
   const publishBlock = hasFinalAttempts ? "Create a new assignment to change instructions or scoring after final submissions."
-    : kind === "CODE" && !evaluator ? "Code publication requires a configured evaluator."
     : !reportHasContent(saved.instructionsJson) ? "Add instructions before publishing." : "";
 
   function toggle<T>(items: T[], item: T) {
@@ -127,6 +126,7 @@ export function AssignmentEditor({ initial, assignmentPath, evaluator, hasFinalA
             onChange={(event) => setScore(event.currentTarget.value)} />
         </div>
         {kind === "CODE" ? <>
+          <p className="text-sm text-muted">Manual review only. A leader reads each submission, comments on the code and assigns the score.</p>
           <p>Students submit source code in one of the allowed languages.</p>
           <fieldset disabled={pending} className="grid gap-2"><legend className="font-semibold">Languages</legend>
             {languages.map((language) => <label key={language} className="ui-field__label flex min-h-11 items-center gap-2">

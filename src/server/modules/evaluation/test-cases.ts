@@ -9,7 +9,6 @@ import { ApiError } from "@/server/http/errors";
 import { databaseNow } from "@/server/modules/admissions/cohorts";
 import { version } from "@/server/modules/admissions/input";
 import { assignmentRevision, lockAssignmentDraft, type AssignmentRevision } from "@/server/modules/assignments/service";
-import { evaluatorConfig } from "@/server/integrations/evaluator/judge0";
 
 export const caseText = z.string().max(16_384).refine((value) => !value.includes("\0") && Buffer.byteLength(value) <= 16_384);
 const testCase = z.strictObject({
@@ -81,10 +80,7 @@ export async function cloneSuite(tx: Transaction, from: string, to: string) {
 }
 
 export async function availableTests(tx: Transaction, revision: AssignmentRevision) {
-  evaluatorConfig();
   const rows = await casesForRevision(tx, revision.id);
-  if (!rows.some((item) => item.visibility === "HIDDEN") || !rows.some((item) => item.visibility === "SAMPLE")) {
-    throw new ApiError("VALIDATION_ERROR", "Code publication requires at least one sample test and one hidden test.");
-  }
+  // Samples support the written brief. Neither execution nor hidden tests are required.
   return rows.filter((item) => item.visibility === "SAMPLE").map(sampleDto);
 }

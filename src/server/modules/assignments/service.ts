@@ -243,8 +243,7 @@ export async function publishAssignment(
       throw new ApiError("CONFLICT", "Create a new assignment to make changes after final submissions.");
     }
     validateConfig(revision, true);
-    if (revision.kind === "CODE" && !publishCode) throw new ApiError("UNAVAILABLE", "Code publication requires a configured evaluator.");
-    const examples = revision.kind === "CODE" ? await publishCode!(tx, revision) : undefined;
+    const examples = revision.kind === "CODE" ? await publishCode?.(tx, revision) : undefined;
     const publishAt = scope.row.publishAt ?? scope.now;
     dates(publishAt, scope.row.dueAt);
     const [published] = await tx.update(assignmentRevisions).set({

@@ -1,5 +1,34 @@
 # Local test accounts
 
+## Switch roles during UI review
+
+The [development app](http://localhost:3100/) has a **Demo mode** switch above the header on public, account, member and leadership pages. It starts off. Turn it on to open the **Member** workspace and select **Assignments → Count distinct values** to see the coding exercise. Switch to **Regular** for applications or **Leader** for administration.
+
+Turn the switch off to return home. Your normal login remains available if it is still valid. Switching roles revokes the previous demo session. Signing out while in demo mode also exits the preview. Demo sessions last up to eight hours, use separate browser cookies for each port and do not satisfy recent verification requirements. The local database retains changes to practice records.
+
+For a fresh setup, install dependencies and start the Compose preview from the repository root. Seed the fictional accounts once.
+
+```sh
+docker compose --env-file .env.local -f compose.overhaul.yaml --profile preview up --build --wait
+npm run demo:seed
+```
+
+For live source edits, `npm run demo` seeds the accounts and runs Next.js on [127.0.0.1:3200](http://127.0.0.1:3200/) against the same local database. A normal `npm run dev` also shows the switch when `APP_URL` matches the local browser origin and `DATABASE_URL` points to the local ClubIQ Compose database on port 5434. Use one host Next.js development process per checkout.
+
+Set `CLUBIQ_LOCAL_DEMO=0` at startup to hide the switch and disable its endpoint for real sign-in checks. Hosted databases and Vercel are excluded. The production build on port 3000 excludes the route and toolbar. The role endpoint accepts only same-origin form submissions for the three seeded roles or an exit.
+
+## Try manual code review
+
+Use **Member → Assignments → Find the first duplicate → Attempt 1**. Below the read-only editor, use **Reviewed code** to see line comments and **Extra notes** to read the overall feedback. Both views show the leader’s name, score and review time in EAT.
+
+Switch to **Leader → Assignments → Find the first duplicate → Submissions**. Open **Review** for attempt 2. Select **+** beside a line, enter feedback and a score, then choose **Publish review**. Switch back to Member and open attempt 2 to see the published evaluation. Changes persist in the local database. The example uses fictional accounts.
+
+On an existing demo database, run migrations and use <code>npm run demo:seed -- --reviews-only</code> to add this exercise once without refreshing login files or modifying existing drafts.
+
+[Student view](ui-screenshots/manual-review/member-desktop.png) · [Extra notes](ui-screenshots/manual-review/notes-mobile.png) · [Leader view](ui-screenshots/manual-review/leader-desktop.png)
+
+## Separate browser profiles
+
 From the repository root, start ClubIQ and seed the test accounts in the local PostgreSQL database. Open ClubIQ at `http://localhost:3000`.
 
 ```sh

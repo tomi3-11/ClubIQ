@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import * as s from "@/server/db/schema";
 import { dispatchQueuedJob } from "@/server/jobs/drain";
+import { submissionGrade } from "@/server/modules/assignments/input";
 import { cohortProgress, ownProgress } from "@/server/modules/assignments/progress";
 import {
   cloneAssignmentDraft, createAssignment, getAssignment, listAssignments, publishAssignment, transitionAssignment,
@@ -134,6 +135,8 @@ it("enforces deadlines and records immutable manual grades visible to the owner"
   expect(data.isLate).toBe(true);
   await expect(reviewSubmission(db, peer.access, row.id, { score: 8, feedback: "Good", version: 3 }, id())).rejects.toMatchObject({ status: 403 });
   await expect(reviewSubmission(db, leader.access, row.id, { score: 11, feedback: "Too many points", version: 3 }, id())).rejects.toMatchObject({ status: 422 });
+  await expect(reviewSubmission(db, leader.access, row.id, { score: 8, feedback: "", version: 3,
+    lineComments: [{ line: 1, comment: "For code only" }] }, id())).rejects.toMatchObject({ status: 422 });
   await reviewSubmission(db, leader.access, row.id, { score: 8, feedback: "Good work", version: 3 }, id());
   await expect(reviewSubmission(db, leader.access, row.id, { score: 9, feedback: "Improved", version: 4 }, id())).rejects.toMatchObject({ status: 422 });
   await reviewSubmission(db, leader.access, row.id, { score: 9, feedback: "Improved", overrideReason: "Corrected rubric calculation", version: 4 }, id());
@@ -147,12 +150,63 @@ it("enforces deadlines and records immutable manual grades visible to the owner"
   await expect(createSubmission(db, student.access, draft.id, {}, id())).rejects.toMatchObject({ status: 409 });
 });
 
-it("keeps code publication closed until the real evaluator is integrated", async () => {
+it("publishes without an evaluator and binds signed, versioned comments to the exact submitted code", async () => {
   const { db } = database;
   const work = await createAssignment(db, leader.access, session, {
     title: "Code draft", allowLate: false, revision: { kind: "CODE", instructionsJson: instructions,
       maxScore: 10, allowedLanguages: ["javascript"], starterSources: { javascript: "console.log(1)" }, publicExamples: [], requiredDeliverables: ["code"] },
   }, id());
-  await expect(publishAssignment(db, leader.access, work.draft.id, 1, id())).rejects.toMatchObject({ status: 503 });
-  await expect(getAssignment(db, student.access, work.id)).rejects.toMatchObject({ status: 404 });
+  await publishAssignment(db, leader.access, work.draft.id, 1, id());
+  const draft = (await createSubmission(db, student.access, work.id, { language: "javascript" }, id())).data;
+  const sourceCode = "const first = 4;\r\n\r\nconsole.log(first);";
+  const saved = await updateSubmission(db, student.access, draft.id, { version: draft.version, sourceCode });
+  await expect(getSubmission(db, leader.access, draft.id)).rejects.toMatchObject({ status: 404 });
+  await expect(reviewSubmission(db, leader.access, draft.id, {
+    score: 1, feedback: "Premature", version: saved.version,
+  }, id())).rejects.toMatchObject({ status: 409 });
+
+  const finish = () => finalizeSubmission(db, student.access, draft.id, saved.version, "manual-submit", id());
+  const { data: submitted } = await finish();
+  expect(submitted).toMatchObject({ status: "REVIEW_PENDING", finalScore: null, reviews: [], sourceCode });
+  await expect(finish()).resolves.toMatchObject({ status: 200, replayed: true });
+  expect(await db.select().from(s.evaluations).where(eq(s.evaluations.submissionId, draft.id))).toEqual([]);
+  await expect(getSubmission(db, leader.access, draft.id)).resolves.toMatchObject({ sourceCode, displayName: student.user.name });
+  const first = { score: 8, feedback: "", version: submitted.version, lineComments: [
+    { line: 3, comment: "Good output." }, { line: 1, comment: "Read this value from the input." },
+  ] };
+  const grade = (input: Parameters<typeof reviewSubmission>[3]) => reviewSubmission(db, leader.access, draft.id, input, id());
+  await expect(grade({ ...first, lineComments: [{ line: 4, comment: "Missing line" }] })).rejects.toMatchObject({ status: 422 });
+  await expect(grade({ ...first, lineComments: [first.lineComments[0], first.lineComments[0]] })).rejects.toMatchObject({ status: 422 });
+  await expect(reviewSubmission(db, peer.access, draft.id, first, id())).rejects.toMatchObject({ status: 403 });
+  const published = await grade(first);
+  expect(published.reviews).toEqual([{ reviewerName: leader.user.name, type: "MANUAL", score: 8,
+    notes: "", lineComments: first.lineComments.toReversed(), createdAt: published.gradedAt }]);
+  await expect(grade(first)).rejects.toMatchObject({ status: 409 });
+  await db.update(s.users).set({ name: "New display name" }).where(eq(s.users.id, leader.user.id));
+  const correction = { score: 9, feedback: "Clear solution", version: published.version, overrideReason: "Private correction" };
+  const updated = await grade(correction);
+  const owner = await getSubmission(db, student.access, draft.id, true);
+  expect(owner).toMatchObject({ sourceCode, status: "GRADED", finalScore: 9, reviews: [
+    { notes: "Clear solution", reviewerName: "New display name", createdAt: updated.gradedAt, lineComments: [] },
+    published.reviews[0],
+  ] });
+  expect(JSON.stringify(owner)).not.toContain(correction.overrideReason);
+  expect(JSON.stringify(owner)).not.toContain(leader.user.id);
+  await expect(getSubmission(db, peer.access, draft.id)).rejects.toMatchObject({ status: 404 });
+  await expect(getSubmission(db, outsider.access, draft.id)).rejects.toMatchObject({ status: 404 });
+  await db.update(s.clubMemberships).set({ role: "LEADER" }).where(eq(s.clubMemberships.userId, student.user.id));
+  await expect(reviewSubmission(db, student.access, draft.id, { ...correction, version: updated.version }, id()))
+    .rejects.toMatchObject({ status: 403 });
+});
+
+it("limits review size and disallows client-supplied attribution", () => {
+  const base = { version: 1, feedback: "", score: 0 };
+  const valid = { line: 1, comment: "  Check the base case.  " };
+  const body = { ...base, lineComments: [valid] };
+  expect(submissionGrade.parse(body).lineComments?.[0].comment).toBe("Check the base case.");
+  for (const invalid of [base, { ...body, reviewerName: "Someone else" }, { ...body, createdAt: new Date().toISOString() },
+    { ...body, lineComments: Array.from({ length: 51 }, (_, i) => ({ ...valid, line: i + 1 })) },
+    ...[{ line: 0 }, { line: 1.5 }, { comment: "\0" }, { comment: " " }, { comment: "a".repeat(1001) }]
+      .map(value => ({ ...base, lineComments: [{ ...valid, ...value }] })),
+  ]) expect(submissionGrade.safeParse(invalid).success).toBe(false);
 });

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { idParam, optionalId, readResource } from "@/app/(member)/app/data";
 import { WorkspaceTime } from "@/app/(member)/app/learning";
 import { submissionLabels } from "@/app/(member)/app/assignments/work-types";
+import { ManualBadge } from "@/app/(member)/app/assignments/review-meta";
 import { pageCursor } from "@/app/(public)/data";
 import { DataTable } from "@/components/ui/data-table";
 import { getAssignment } from "@/server/modules/assignments/service";
@@ -26,7 +27,11 @@ export default async function AssignmentSubmissionsPage({ params, searchParams }
     readResource(getAssignment(db, access, id)),
     readResource(listSubmissions(db, access, id, { userId, status, limit: 20, after: pageCursor(cursor) })),
   ]);
+  const code = assignment.revision?.kind === "CODE";
   return <AdminPage current="assignments" cohortId={assignment.cohortId} title="Submissions" crumbs={[{ href: root, text: assignment.title }]}>
+    {code && <div className="flex flex-wrap items-center gap-3"><ManualBadge />
+      <p className="text-sm text-muted">Open a submitted attempt to comment on the code and leave a score.</p>
+    </div>}
     <AdminFilters path={path}>
       <FilterSelect name="status" label="Status" value={status} options={statuses} />
       <label className="ui-field__label grid gap-1">Member ID
@@ -42,8 +47,9 @@ export default async function AssignmentSubmissionsPage({ params, searchParams }
         { id: "submitted", label: "Submitted", cell: (row) => row.submittedAt ? <><WorkspaceTime value={row.submittedAt} />{row.isLate && " · Late"}</> : "—" },
         { id: "state", label: "Status", cell: (row) => submissionLabels[row.status] },
         { id: "score", label: "Score", numeric: true, cell: (row) => row.finalScore !== null ? `${row.finalScore} / ${row.maxScore}` : "—" },
-        { id: "action", label: "Open", cell: (row) => <Link href={`/admin/submissions/${row.id}`}>
-          {row.status === "REVIEW_PENDING" ? "Review" : "View"}<span className="sr-only"> attempt {row.attemptNumber} for {row.displayName ?? "member"}</span>
+        { id: "action", label: "Open", cell: (row) => code && !row.submittedAt ? <span className="text-muted">Private draft</span>
+          : <Link href={`/admin/submissions/${row.id}`}>
+          {row.status === "REVIEW_PENDING" || (code && row.status !== "GRADED") ? "Review" : "View"}<span className="sr-only"> attempt {row.attemptNumber} for {row.displayName ?? "member"}</span>
         </Link> },
       ]} />
     <PageLinks path={path} search={{ cursor, userId, status }} nextCursor={queue.nextCursor} />

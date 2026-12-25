@@ -10,8 +10,9 @@ import { ApiError, staleRecord } from "@/server/http/errors";
 import { beforeCursor, cursorTime, timePage } from "@/server/http/pagination";
 import { databaseNow } from "@/server/modules/admissions/cohorts";
 import type { PageFilter } from "@/server/modules/admissions/input";
+import { sourceLines } from "@/shared/contracts/code-review";
 import {
-  assertWorkOpen, assignmentScope, lockOwnDraft, lockWork, requireActiveEnrolment, requireAssignedAccess, submissionById,
+  assertWorkOpen, assignmentScope, lockOwnDraft, lockWork, missingSubmission, requireActiveEnrolment, requireAssignedAccess, submissionById,
 } from "./access";
 import type { editSubmission, newSubmission, submissionGrade, submissionQuery } from "./input";
 import { assignmentRevision, type AssignmentRevision } from "./service";
@@ -32,12 +33,28 @@ async function linkedFiles(db: Database | Transaction, id: string) {
     .orderBy(asc(submissionFiles.attachedAt), asc(files.id));
 }
 
+async function manualReviews(db: Database | Transaction, submissionId: string) {
+  const t = submissionReviews;
+  // Allowlist student-facing fields. Correction reasons stay in the review ledger.
+  const rows = await db.select({
+    reviewerName: sql<string>`coalesce(${t.reviewerName}, ${users.name})`,
+    score: t.score, notes: t.feedback, lineComments: t.lineComments, createdAt: t.createdAt,
+  }).from(t).innerJoin(users, eq(t.reviewerUserId, users.id))
+    .where(eq(t.submissionId, submissionId)).orderBy(desc(t.createdAt), desc(t.id));
+  return rows.map(review => ({
+    ...review, type: "MANUAL" as const, createdAt: review.createdAt.toISOString(),
+  }));
+}
+
 async function submissionDetails(db: Database | Transaction, row: Submission, leader = false) {
+  const files = await linkedFiles(db, row.id);
+  const reviews = row.status === "GRADED" ? await manualReviews(db, row.id) : [];
+  const [author] = leader ? await db.select({ name: users.name }).from(users).where(eq(users.id, row.userId)) : [];
   return {
     ...attemptInfo(row),
-    ...(leader ? { userId: row.userId } : {}),
+    ...(leader ? { userId: row.userId, displayName: author?.name } : {}),
     language: row.language, sourceCode: row.sourceCode, writtenResponse: row.writtenResponse, repositoryUrl: row.repositoryUrl,
-    feedback: row.feedback, files: await linkedFiles(db, row.id),
+    feedback: row.feedback, files, reviews,
   };
 }
 
@@ -67,6 +84,9 @@ export async function getSubmission(db: Database, access: Access, id: string, ow
   const scope = await assignmentScope(db, row.assignmentId);
   await requireAssignedAccess(access, scope, row.userId);
   const actor = await access.policy().requireMember();
+  if (!row.submittedAt && actor.userId !== row.userId && (row.sourceCode !== null || scope.revision?.kind === "CODE")) {
+    throw missingSubmission();
+  }
   return submissionDetails(db, row, actor.role === "LEADER" && !ownOnly);
 }
 
@@ -186,18 +206,17 @@ export async function finalizeSubmission(db: Database, access: Access, id: strin
     const attached = await linkedFiles(tx, id);
     await verifyFiles(tx, row, attached.map((file) => file.id));
     deliverables(revision, row, attached.length);
-    const code = revision.kind === "CODE";
-    if (code && !finalCode) throw new ApiError("UNAVAILABLE", "Code evaluation is unavailable.");
+    const evaluate = revision.kind === "CODE" ? finalCode : undefined;
     const [saved] = await tx.update(submissions).set({
-      status: code ? "EVALUATING" : "REVIEW_PENDING", submittedAt: databaseNow, isLate: late,
+      status: evaluate ? "EVALUATING" : "REVIEW_PENDING", submittedAt: databaseNow, isLate: late,
       version: row.version + 1, updatedAt: databaseNow,
     }).where(eq(submissions.id, id)).returning();
-    if (code) await finalCode!(tx, saved, revision, requestId);
+    if (evaluate) await evaluate(tx, saved, revision, requestId);
     await recordAuditEvent(tx, {
       actorUserId: row.userId, action: "submission.finalize", resourceType: "submission", resourceId: id, requestId,
       safeMetadata: { assignmentId: row.assignmentId, revisionId: row.revisionId, attemptNumber: row.attemptNumber, late },
     });
-    return { status: code ? 202 : 200, data: { id, status: saved.status } };
+    return { status: evaluate ? 202 : 200, data: { id, status: saved.status } };
   });
   const row = await submissionById(db, result.data!.id, identity.userId);
   return { data: await submissionDetails(db, row), status: result.status === 202 ? 202 as const : 200 as const, replayed: result.replayed };
@@ -208,20 +227,35 @@ export async function reviewSubmission(db: Database, access: Access, id: string,
   const observed = await submissionById(db, id);
   return db.transaction(async (tx) => {
     const actor = await access.authorizeWrite(tx, "leader", false, observed.userId);
+    if (actor.userId === observed.userId) throw new ApiError("FORBIDDEN", "Another leader must review your submission.");
     await lockWork(tx, observed.assignmentId);
     const [row] = await tx.select().from(submissions).where(eq(submissions.id, id)).for("no key update");
     if (row.version !== input.version) throw staleRecord();
-    if (row.status !== "REVIEW_PENDING" && row.status !== "GRADED") throw new ApiError("CONFLICT", "This submission is not ready for review.");
+    if (!row.submittedAt) throw new ApiError("CONFLICT", "Only submitted attempts can be reviewed.");
     const revision = await assignmentRevision(tx, row.revisionId);
+    const code = revision.kind === "CODE";
+    if (!code && row.status !== "REVIEW_PENDING" && row.status !== "GRADED") {
+      throw new ApiError("CONFLICT", "This submission is not ready for review.");
+    }
+    const comments = (input.lineComments ?? []).toSorted((a, b) => a.line - b.line);
+    if (comments.length) {
+      if (!code || !row.sourceCode) throw new ApiError("VALIDATION_ERROR", "Line comments require submitted code.");
+      const count = sourceLines(row.sourceCode).length;
+      if (comments.some(({ line }, index) => line < 1 || line > count || line === comments[index - 1]?.line)) {
+        throw new ApiError("VALIDATION_ERROR", "Use one comment per line of the submitted code.");
+      }
+    }
+    if (!input.feedback.trim() && !comments.length) throw new ApiError("VALIDATION_ERROR", "Include feedback for the student.");
     if (input.score > revision.maxScore) throw new ApiError("VALIDATION_ERROR", "The score exceeds this revision’s maximum.");
     if (row.finalScore !== null && input.score !== row.finalScore && !input.overrideReason) {
       throw new ApiError("VALIDATION_ERROR", "Provide an override reason when changing a grade.");
     }
-    await tx.insert(submissionReviews).values({
-      submissionId: id, reviewerUserId: actor.userId, score: input.score, feedback: input.feedback, overrideReason: input.overrideReason,
-    });
+    const [review] = await tx.insert(submissionReviews).values({
+      submissionId: id, reviewerUserId: actor.userId, reviewerName: actor.user.name, score: input.score,
+      feedback: input.feedback, lineComments: comments, overrideReason: input.overrideReason, createdAt: databaseNow,
+    }).returning({ createdAt: submissionReviews.createdAt });
     const [saved] = await tx.update(submissions).set({
-      status: "GRADED", finalScore: input.score, feedback: input.feedback, gradedAt: databaseNow,
+      status: "GRADED", finalScore: input.score, feedback: input.feedback, gradedAt: review.createdAt,
       version: row.version + 1, updatedAt: databaseNow,
     }).where(eq(submissions.id, id)).returning();
     await recordAuditEvent(tx, {

@@ -7,18 +7,35 @@
   --color-canvas: var(--canvas);
   --color-ink: var(--ink);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
   --color-muted: var(--muted);
   --color-inverse-muted: var(--inverse-muted);
   --color-border: var(--border);
+  --color-control: var(--control-border);
+  --color-focus: var(--focus-ring);
   --color-surface: var(--surface);
+  --color-raised: var(--surface-raised);
   --color-sage: var(--surface-subtle);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --font-sans: var(--font-body);
+  --container-workspace: var(--workspace-width);
+  --container-reader: var(--reader-width);
   --container-public: var(--public-width);
   --container-hero: var(--hero-width);
   --spacing-page: var(--public-gutter);
+  --spacing-workspace: var(--workspace-gutter);
   --spacing-section: var(--section-gap);
   --radius-editorial-card: var(--radius-editorial);
+  --radius-field: var(--radius-control);
+  --radius-compact: var(--radius-panel);
+  --radius-block: var(--radius-card);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -41,35 +58,51 @@ h1, h2, h3, h4 {
   font-family: var(--font-display);
   font-weight: 650;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
-h1 { font-size: var(--workspace-heading); line-height: 1.2; letter-spacing: -0.025em; }
+h1, .workspace-title { font-size: var(--workspace-heading); line-height: 1.2; letter-spacing: -0.025em; }
 h2 { font-size: var(--section-heading); line-height: 1.3; letter-spacing: -0.025em; }
-h3 { font-size: var(--card-heading); line-height: 1.35; }
+h3 { font-size: var(--card-heading); line-height: 1.35; letter-spacing: -0.015em; }
 
 .display-title {
+  font-weight: 600;
   font-size: var(--public-display);
-  line-height: 1.06;
+  line-height: 1.09;
   letter-spacing: -0.045em;
 }
 
 .public-heading {
+  font-weight: 600;
   font-size: var(--public-heading);
-  line-height: 1.13;
-  letter-spacing: -0.035em;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
 }
 
+.public-lead {
+  max-inline-size: 52ch;
+  color: var(--muted);
+  font-size: var(--text-lead);
+  line-height: 1.65;
+}
+
+.surface-inverse .public-lead { color: var(--inverse-muted); }
 p, td, dd { overflow-wrap: anywhere; }
+p { text-wrap: pretty; }
+time, progress, .ui-num { font-variant-numeric: tabular-nums; }
+::selection { color: var(--on-accent); background: var(--accent); }
 
 button, input, textarea, select { font: inherit; }
 button:enabled, select:enabled { cursor: pointer; }
+input, select, textarea { accent-color: var(--primary); }
 
 a { color: var(--primary); text-underline-offset: 0.2em; }
+a:hover { text-decoration-thickness: 0.125em; }
 .surface-inverse a:not(.ui-button) { color: var(--on-primary); }
 
 code, .mono-label { font-family: var(--font-mono); }
 pre { overflow-wrap: normal; }
-.mono-label { font-size: var(--text-mono); letter-spacing: 0.08em; }
+.mono-label { font-size: var(--text-mono); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 
 :focus-visible {
   outline: 3px solid var(--focus-ring);

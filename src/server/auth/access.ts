@@ -70,7 +70,7 @@ export function createAccess(db: Database, token: string | undefined, blockedDom
 export type Access = ReturnType<typeof createAccess>;
 
 export function requestAccess(db: Database, request: Request, origin: string) {
-  const cookie = sessionCookie(origin);
-  return createAccess(db, new NextRequest(request.url, { headers: request.headers }).cookies.get(cookie.name)?.value,
-    process.env.BLOCKED_EMAIL_DOMAINS);
+  const incoming = new NextRequest(request.url, { headers: request.headers });
+  const cookie = sessionCookie(origin, incoming);
+  return createAccess(db, incoming.cookies.get(cookie.name)?.value, process.env.BLOCKED_EMAIL_DOMAINS);
 }

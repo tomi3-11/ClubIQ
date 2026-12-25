@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { maxCommentLength, maxLineComments } from "@/shared/contracts/code-review";
 import { assignmentKind, assignmentLifecycle, languages, submissionStatus } from "@/server/db/schema";
 import { pageQuery } from "@/server/http/pagination";
 import { slug, version } from "@/server/modules/admissions/input";
@@ -58,10 +59,14 @@ export const editSubmission = z.strictObject({
   writtenResponse: boundedText(32_768).nullable().optional(), repositoryUrl: repository.nullable().optional(),
   fileIds: z.array(z.uuid()).max(10).refine((ids) => new Set(ids).size === ids.length).optional(),
 });
+const reviewText = (length: number) => z.string().trim().max(length).refine(value => !value.includes("\0"));
 export const submissionGrade = z.strictObject({
-  version, score: z.number().int().min(0).max(10000), feedback: z.string().trim().min(1).max(4000),
-  overrideReason: z.string().trim().min(1).max(1000).optional(),
-});
+  version, score: z.number().int().min(0).max(10000), feedback: reviewText(4000),
+  lineComments: z.array(z.strictObject({
+    line: z.number().int().positive().max(65_537), comment: reviewText(maxCommentLength).min(1),
+  })).max(maxLineComments).optional(),
+  overrideReason: reviewText(1000).min(1).optional(),
+}).refine(input => !!input.feedback || !!input.lineComments?.length, { path: ["feedback"] });
 export const ownProgressQuery = z.strictObject({ ...pageQuery, cohortId: z.uuid(), track: slug.optional() });
 export const cohortProgressQuery = z.strictObject({
   ...pageQuery, track: slug.optional(), week: z.string().regex(/^\d{1,2}$/).transform(Number).pipe(z.number().int().min(1).max(40)).optional(),

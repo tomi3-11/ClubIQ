@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getSubmission } from "@/server/modules/assignments/submissions";
 import { ownDraftFiles } from "@/server/modules/files/service";
 import { idParam, readResource, requireMemberPage } from "../../../../data";
 import { WorkspaceTime } from "../../../../learning";
@@ -18,7 +19,7 @@ export default async function DraftPage({ params }: PageProps<"/app/assignments/
   const submissionId = idParam(ids.submissionId);
   const assignmentPath = `/app/assignments/${assignmentId}`;
   const account = await requireMemberPage(`${assignmentPath}/work/${submissionId}`);
-  const { scope, cohort, submission, pinnedRevision, revision, submitted, blockingReason } = await ownWork(account, submissionId, assignmentId);
+  const { scope, cohort, submission, attempts, pinnedRevision, revision, submitted, blockingReason } = await ownWork(account, submissionId, assignmentId);
   if (submission.status !== "DRAFT") redirect(`/app/submissions/${submission.id}`);
   const olderRevision = pinnedRevision.id !== revision.id;
   const due = scope.row.dueAt?.toISOString() ?? null;
@@ -41,16 +42,18 @@ export default async function DraftPage({ params }: PageProps<"/app/assignments/
       </Workspace>
     );
   }
-  const [files, evaluations] = await readResource(Promise.all([
+  const graded = revision.kind === "CODE" && attempts.find(attempt => attempt.status === "GRADED" && attempt.revisionId === revision.id);
+  const [files, evaluations, previous] = await readResource(Promise.all([
     revision.requiredDeliverables.includes("pdf") ? ownDraftFiles(account.db, account.access, submissionId) : [],
     revision.kind === "CODE" ? evaluationsForAttempt(account, submissionId) : { entries: [], current: undefined },
+    graded ? getSubmission(account.db, account.access, graded.id, true) : undefined,
   ]));
   const capabilities = workCapabilities();
   return (
     <Workspace account={account} cohort={cohort} current="assignments" title={revision.title}>
       {context}
       <DraftWorkbench key={submission.id} submission={submission} revision={revision} initialFiles={files}
-        initialEvaluation={evaluations.current} evaluations={evaluations.entries} {...capabilities}
+        initialEvaluation={evaluations.current} evaluations={evaluations.entries} previous={previous} {...capabilities}
         due={due} allowLate={scope.row.allowLate}
         remaining={scope.row.maxAttempts === null ? null : scope.row.maxAttempts - submitted} />
     </Workspace>

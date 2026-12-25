@@ -10,6 +10,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "node .next/standalone/server.js",
+    "demo": "npm run demo:seed && CLUBIQ_LOCAL_DEMO=1 APP_URL=http://127.0.0.1:3200 DATABASE_URL=postgresql://clubiq:clubiq-local-only@127.0.0.1:5434/clubiq next dev --hostname 127.0.0.1 --port 3200",
     "demo:seed": "node --conditions=react-server --import tsx scripts/frontend-demo.ts",
     "programme:import": "node --conditions=react-server --import tsx scripts/import-spring-2027.ts",
     "lint": "eslint .",

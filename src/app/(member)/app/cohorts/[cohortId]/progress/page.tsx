@@ -5,7 +5,7 @@ import { ownProgress } from "@/server/modules/assignments/progress";
 import { listSessions } from "@/server/modules/curriculum/sessions";
 import { ownAttendance } from "@/server/modules/reports/attendance";
 import { idParam, pageHref, pinnedRoadmaps, readPages, readResource, requireCohortPage, requireMemberPage, trackFilter } from "../../../data";
-import { AttemptStatus, Filters, WorkspaceTime } from "../../../learning";
+import { AttemptStatus, Filters, submittedCount, WorkspaceTime } from "../../../learning";
 import { PageLinks, panel, Workspace } from "../../../workspace";
 
 export const metadata: Metadata = { title: "My progress" };
@@ -54,8 +54,8 @@ type ProgressProps = {
 
 async function AssignmentProgress({ account, id, track }: ProgressProps) {
   const entries = await readResource(readPages((filter) => ownProgress(account.db, account.access, id, { ...filter, track })));
-  if (!entries.length) return <p className="text-muted">No published assignments yet.</p>;
-  const submitted = entries.filter((entry) => entry.latestAttempt?.submittedAt).length;
+  if (!entries.length) return <p className="text-muted">No released assignments to track yet.</p>;
+  const submitted = submittedCount(entries);
   const weeks = Map.groupBy(entries, (entry) => entry.week);
   return (
     <>

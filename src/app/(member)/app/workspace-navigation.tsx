@@ -1,121 +1,202 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { Menu, X } from "lucide-react";
+import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import {
+  Check, ChevronsUpDown, Layers3, LoaderCircle, Menu, PanelLeftClose, PanelLeftOpen, X,
+} from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
-import { useState } from "react";
-import { Button, IconButton } from "@/components/ui/button";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { IconButton } from "@/components/ui/button";
+import { workspaceGroups, icons, type Group } from "./workspace-pages";
+import { PageFinder } from "./page-finder";
 import { WorkspaceAccount } from "./workspace-account";
+import styles from "./workspace.module.css";
 
-type Cohort = { id: string; name: string; completed: boolean };
-type Props = { current: string; cohortId?: string; cohorts: Cohort[]; admin?: boolean; leader?: boolean };
+export type Scope = { id: string; name: string; detail?: string };
+export type NavigationProps = {
+  current: string; displayName: string | null; cohortId?: string; cohorts: Scope[]; admin?: boolean; leader?: boolean;
+};
+
+// No subscription is needed for a platform that stays constant for the page lifetime.
+const subscribe = () => () => {};
+const clientPlatform = () => /Mac|iPhone|iPad/.test(navigator.userAgent) ? "apple" : "other";
+const serverPlatform = () => null;
+
+function CohortSwitcher({ cohortId, cohorts, admin, current }: NavigationProps) {
+  // The directory is club-wide and the member report library has its own scope filters.
+  if (!admin && (current === "members" || current === "reports")) return null;
+  const selected = cohorts.find(cohort => cohort.id === cohortId);
+  if (!selected) return null;
+  const destination = (id: string) => {
+    if (admin) {
+      if (["sessions", "assignments", "applications", "attendance"].includes(current)) return `/admin/${current}?cohort=${id}`;
+      if (current === "reports") return `/admin/reports?cohortId=${id}`;
+      if (current === "cohorts") return `/admin/cohorts/${id}`;
+      return `/admin?cohort=${id}`;
+    }
+    if (["roadmap", "sessions", "assignments", "progress"].includes(current)) return `/app/cohorts/${id}/${current}`;
+    return `/app?cohort=${id}`;
+  };
+
+  const label = <>
+    <Layers3 className={styles.scopeIcon} size={19} aria-hidden="true" />
+    <span className={styles.scopeLabel}>
+      <strong>{selected.name}</strong>
+      {selected.detail && <small>{selected.detail}</small>}
+    </span>
+  </>;
+  if (cohorts.length === 1) return <div className={styles.scope} title={selected.name}>{label}</div>;
+  return (
+    <Dropdown.Root modal={false}>
+      <Dropdown.Trigger className={styles.scope} title={selected.name}>
+        <span className="sr-only">Switch cohort, </span>{label}
+        <ChevronsUpDown size={16} aria-hidden="true" />
+      </Dropdown.Trigger>
+      <Dropdown.Portal>
+        <Dropdown.Content className={`ui-menu ${styles.cohortMenu}`} align="start" sideOffset={6} collisionPadding={12}>
+          <Dropdown.Label className={styles.groupTitle}>Switch cohort</Dropdown.Label>
+          {cohorts.map(item => <Dropdown.Item key={item.id} asChild>
+            <Link href={destination(item.id)} aria-current={item.id === cohortId ? "true" : undefined}
+              className="ui-menu__item justify-between gap-3 no-underline">
+              <span>{item.name}{item.detail && <span className="block text-xs text-muted">{item.detail}</span>}</span>
+              {item.id === cohortId && <Check size={16} aria-hidden="true" className="shrink-0" />}
+            </Link>
+          </Dropdown.Item>)}
+        </Dropdown.Content>
+      </Dropdown.Portal>
+    </Dropdown.Root>
+  );
+}
 
 function NavigationProgress() {
   const { pending } = useLinkStatus();
   return <>
     <span role="status" className="sr-only">{pending ? "Loading page…" : ""}</span>
-    <span aria-hidden="true" className={`size-2 shrink-0 rounded-full bg-current transition-opacity delay-150 ${pending ? "opacity-70" : "opacity-0"}`} />
+    {pending && <LoaderCircle size={14} className="ui-spin" aria-hidden="true" />}
   </>;
 }
 
-function WorkspaceLinks({ current, cohortId, cohorts, admin, onNavigate }: Props & { onNavigate?: () => void }) {
-  const overview = cohortId ? `/app?cohort=${cohortId}` : "/app";
-  const scope = cohortId ? `?cohort=${cohortId}` : "";
-  const reportScope = cohortId ? `?cohortId=${cohortId}` : "";
-  const learning = [
-    { label: "Overview", href: overview, id: "overview" },
-    ...cohortId ? [
-      { label: "Roadmap", href: `/app/cohorts/${cohortId}/roadmap`, id: "roadmap" },
-      { label: "Sessions", href: `/app/cohorts/${cohortId}/sessions`, id: "sessions" },
-      { label: "Assignments", href: `/app/cohorts/${cohortId}/assignments`, id: "assignments" },
-      { label: "Progress", href: `/app/cohorts/${cohortId}/progress`, id: "progress" },
-    ] : [],
-  ];
-  const club = [
-    { label: "Reports", href: "/app/reports", id: "reports" },
-    { label: "Members", href: "/app/members", id: "members" },
-  ];
-  const groups = admin ? [
-    { label: "", links: [{ label: "Overview", href: `/admin${scope}`, id: "overview" }] },
-    { label: "Club", links: [
-      { label: "Members", href: "/admin/members", id: "members" },
-      { label: "Invitations", href: "/admin/members/invites", id: "invites" },
-      { label: "Semesters", href: "/admin/semesters", id: "semesters" },
-      { label: "Cohorts", href: "/admin/cohorts", id: "cohorts" },
-      { label: "Applications", href: `/admin/applications${scope}`, id: "applications" },
-    ] },
-    { label: "Programme", links: [
-      { label: "Roadmaps", href: "/admin/roadmaps", id: "roadmaps" },
-      { label: "Sessions", href: `/admin/sessions${scope}`, id: "sessions" },
-      { label: "Assignments", href: `/admin/assignments${scope}`, id: "assignments" },
-    ] },
-    { label: "Operations", links: [
-      { label: "Reports", href: `/admin/reports${reportScope}`, id: "reports" },
-      { label: "Attendance", href: `/admin/attendance${scope}`, id: "attendance" },
-      { label: "Partners & contracts", href: "/admin/partners", id: "partners" },
-      { label: "Audit", href: "/admin/audit", id: "audit" },
-    ] },
-  ] : [{ label: "Learn", links: learning }, { label: "Club", links: club }];
+function WorkspaceLinks({ current, workspace, groups, compact, onNavigate }: {
+  current: string; workspace: string; groups: Group[]; compact?: boolean; onNavigate?: () => void;
+}) {
+  const menu = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = menu.current;
+    const active = nav?.querySelector('[aria-current="page"]');
+    if (!nav || !active) return;
+    // Keep the current link in view without moving the page or taking keyboard focus.
+    const observer = new ResizeObserver(() => {
+      const bounds = nav.getBoundingClientRect();
+      const link = active.getBoundingClientRect();
+      if (link.bottom > bounds.bottom || link.top < bounds.top) {
+        nav.scrollTop += link.top - bounds.top - (bounds.height - link.height) / 2;
+      }
+    });
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [current]);
 
   return (
-    <div className="grid content-start gap-5">
-      {cohorts.length > 1 && (
-        <form method="get" action="/app" className="grid gap-2">
-          <label className="ui-field__label">
-            Cohort
-            <select className="ui-control mt-2 min-w-0" name="cohort" defaultValue={cohortId}>
-              {cohorts.map((item) => <option key={item.id} value={item.id}>{item.name}{item.completed ? " (completed)" : ""}</option>)}
-            </select>
-          </label>
-          <Button type="submit" variant="outline">Switch cohort</Button>
-        </form>
-      )}
-      <nav aria-label={admin ? "Leadership workspace" : "Member workspace"} className="grid gap-4">
-        {groups.map(({ label, links }) => (
-          <div className="border-b border-border pb-3 last:border-0" key={links[0].id}>
-            {label && <p className="mono-label mb-1 px-3 font-semibold text-muted">{label}</p>}
-            <ul className="m-0 list-none p-0">
-            {links.map(({ label, href, id }) => (
-              <li key={id}>
-                <Link href={href} onClick={onNavigate} aria-current={current === id ? "page" : undefined}
-                  className={`flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-sm font-semibold no-underline ${current === id ? "bg-primary text-on-primary!" : "hover:bg-sage"}`}>
-                  {label}<NavigationProgress />
-                </Link>
-              </li>
-            ))}
-            </ul>
-          </div>
-        ))}
-      </nav>
-    </div>
+    <nav ref={menu} aria-label={workspace} className={styles.links}>
+      {groups.map(({ label, links }) => (
+        <div key={links[0].id}>
+          {label && <p className={styles.groupTitle}>{label}</p>}
+          <ul>
+            {links.map(({ label, href, id }) => {
+              const Icon = icons[id];
+              return (
+                <li key={id}>
+                  <Link href={href} onNavigate={onNavigate} aria-current={current === id ? "page" : undefined}>
+                    <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
+                    <span className={compact ? styles.compactLabel : undefined}>{label}</span>
+                    <NavigationProgress />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
   );
 }
 
-export function WorkspaceNavigation(props: Props) {
+function Brand({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
+  return (
+    <Link href="/" className={styles.brand} onNavigate={onNavigate} aria-label="ClubIQ · App Factory home">
+      <span className={styles.mark} aria-hidden="true">af</span>
+      <span className={compact ? "sr-only" : undefined}>ClubIQ<small>App Factory</small></span>
+    </Link>
+  );
+}
+
+export function WorkspaceNavigation({ initialCompact, ...props }: NavigationProps & { initialCompact: boolean }) {
   const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const sidebarButton = useRef<HTMLButtonElement>(null);
+  const [compact, setCompact] = useState(initialCompact);
+  const platform = useSyncExternalStore(subscribe, clientPlatform, serverPlatform);
+  const loading = platform === null;
+  const groups = workspaceGroups(props);
+  const workspace = props.admin ? "Leadership workspace" : "Member workspace";
+  const links = { current: props.current, workspace, groups };
+  const toggleLabel = compact ? "Expand sidebar" : "Collapse sidebar";
+  const ToggleIcon = compact ? PanelLeftOpen : PanelLeftClose;
+
+  function toggleSidebar() {
+    setCompact(!compact);
+    document.cookie = `clubiq-sidebar=compact; Path=/; SameSite=Lax; Max-Age=${compact ? 0 : 31536000}`;
+  }
+
+  useEffect(() => {
+    const trigger = menuButton.current;
+    if (!open || !trigger) return;
+    // Follow the CSS breakpoint even if text zoom changes the available space.
+    const observer = new ResizeObserver(() => {
+      if (!trigger.offsetWidth) setOpen(false);
+    });
+    observer.observe(trigger);
+    return () => observer.disconnect();
+  }, [open]);
   return (
     <>
-      <aside className="hidden border-r border-border bg-surface p-5 lg:grid lg:content-start lg:gap-6">
-        <Link href="/" className="text-lg font-semibold no-underline">ClubIQ <span className="block text-xs text-muted">App Factory</span></Link>
-        <WorkspaceLinks key={props.cohortId} {...props} />
+      <aside className={styles.sidebar} data-compact={compact}>
+        <div className={styles.sidebarInner}>
+          <Brand compact={compact} />
+          <WorkspaceLinks {...links} compact={compact} />
+        </div>
       </aside>
-      <header className="flex items-center gap-2 border-b border-border bg-surface px-4 py-2 lg:hidden">
-        <Link href="/" className="me-auto font-semibold no-underline">ClubIQ</Link>
-        <WorkspaceAccount admin={props.admin} leader={props.leader} />
+      <header className={styles.topbar} inert={loading} aria-hidden={loading || undefined}>
+        <IconButton ref={sidebarButton} className={styles.collapse} label={toggleLabel} title={toggleLabel} onClick={toggleSidebar}>
+          <ToggleIcon size={20} aria-hidden="true" />
+        </IconButton>
         <Dialog.Root open={open} onOpenChange={setOpen}>
-          <Dialog.Trigger asChild><Button variant="outline"><Menu size={18} aria-hidden="true" /> Menu</Button></Dialog.Trigger>
+          <Dialog.Trigger asChild>
+            <IconButton ref={menuButton} className={styles.menuButton} label="Menu"><Menu size={22} aria-hidden="true" /></IconButton>
+          </Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Overlay className="ui-overlay" />
-            <Dialog.Content className="ui-dialog ui-dialog--drawer">
-              <div className="ui-dialog__heading">
-                <Dialog.Title>ClubIQ</Dialog.Title>
+            <Dialog.Content className={`ui-dialog ${styles.drawer}`} onCloseAutoFocus={event => {
+              if (sidebarButton.current?.offsetWidth) {
+                event.preventDefault();
+                sidebarButton.current.focus();
+              }
+            }}>
+              <div className={styles.drawerHeading}>
+                <Brand onNavigate={() => setOpen(false)} />
                 <Dialog.Close asChild><IconButton label="Close menu"><X size={20} aria-hidden="true" /></IconButton></Dialog.Close>
               </div>
-              <Dialog.Description className="sr-only">Workspace navigation and cohort selection</Dialog.Description>
-              <div className="ui-dialog__body"><WorkspaceLinks {...props} onNavigate={() => setOpen(false)} /></div>
+              <Dialog.Title className="sr-only">{workspace}</Dialog.Title>
+              <Dialog.Description className="sr-only">Navigate to a workspace page</Dialog.Description>
+              <WorkspaceLinks {...links} onNavigate={() => setOpen(false)} />
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>
+        <CohortSwitcher {...props} />
+        <span className={styles.workspaceName}>{workspace}</span>
+        <PageFinder groups={groups} current={props.current} shortcut={platform === "apple" ? "⌘ K" : "Ctrl K"} />
+        <WorkspaceAccount admin={props.admin} leader={props.leader} displayName={props.displayName} />
       </header>
     </>
   );
