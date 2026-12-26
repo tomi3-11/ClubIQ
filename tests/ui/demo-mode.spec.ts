@@ -34,9 +34,19 @@ test("switches real local sessions, respects role boundaries and clears the sess
   await expect(page).toHaveURL(/\/app\/assignments\/[^/]+$/);
   await expect(page.getByRole("heading", { name: "Count distinct values", level: 1 })).toBeVisible();
   await expect(toggle).toBeChecked();
-  await choose("Regular", "/account/applications");
-  await page.goto("/app");
-  await expect(page).toHaveURL("/account/applications");
+  await choose("Regular", "/app");
+  await expect(page.getByRole("main")).toContainText("Friday Studio");
+  await page.getByRole("button", { name: "Find a page" }).click();
+  await expect(page.getByRole("option")).toHaveCount(3);
+  await expect(page.getByRole("option", { name: "Assignments" })).toHaveCount(0);
+  await page.getByRole("option", { name: "Account settings" }).click();
+  await expect(page).toHaveURL("/account/profile");
+  await expect(page.getByText("regular@clubiq.example.test")).toBeVisible();
+  await page.goto("/account/profile?workspace=member");
+  await expect(page.getByRole("navigation", { name: "Member workspace" }).getByRole("link"))
+    .toHaveText(["Overview", "Account settings", "My applications"]);
+  await page.goto("/app/reports");
+  await expect(page).toHaveURL("/app");
   expect((await page.goto("/admin"))?.status()).toBe(404);
   await page.goto("/");
   await choose("Member", "/app");
@@ -62,6 +72,39 @@ test("switches real local sessions, respects role boundaries and clears the sess
   await expect(page).toHaveURL(/\/sign-in\?returnTo=%2Fadmin$/);
 });
 
+test("account pages keep the leader's selected workspace across desktop and mobile", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("switch", { name: "Demo mode" }).click();
+  await page.getByRole("group", { name: "Demo role" }).getByRole("button", { name: "Leader" }).click();
+  const leadership = page.getByRole("navigation", { name: "Leadership workspace" });
+  const settings = leadership.getByRole("link", { name: "Account settings" });
+  await settings.click();
+  await expect(settings).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Account settings");
+  await expect(page.getByText("Active leader", { exact: true })).toBeVisible();
+  const account = page.getByRole("button", { name: "Account", exact: true });
+  await account.press("Enter");
+  await page.getByRole("menuitem", { name: "Member workspace" }).click();
+  await page.getByRole("navigation", { name: "Member workspace" }).getByRole("link", { name: "Account settings" }).click();
+  await expect(page).toHaveURL("/account/profile?workspace=member");
+  await expect(leadership).toHaveCount(0);
+  for (const width of [1440, 1024, 768, 360, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    if (width === 360 || width === 1440) {
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+      expect(results.violations).toEqual([]);
+    }
+  }
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "My applications" }).click();
+  await expect(page).toHaveURL("/account/applications?workspace=member");
+  await account.press("Enter");
+  await page.getByRole("menuitem", { name: "Leadership workspace" }).click();
+  await expect(page).toHaveURL("/admin");
+});
+
 test("switching roles leaves the underlying login intact for pages and API calls", async ({ page, context }) => {
   // Use a seeded identity as the independent normal session.
   await context.request.post("/demo-session", {
@@ -85,7 +128,7 @@ test("switching roles leaves the underlying login intact for pages and API calls
   await toggle.click();
   await expect(page).toHaveURL("/");
   expect(await current()).toBe("regular@clubiq.example.test");
-  await expect(page.getByRole("link", { name: "My applications" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open ClubIQ" })).toHaveAttribute("href", "/app");
   await toggle.click();
   await expect(page).toHaveURL("/app");
   await page.getByRole("button", { name: "Account", exact: true }).click();
@@ -98,15 +141,17 @@ test("switching roles leaves the underlying login intact for pages and API calls
 test("fits all four shells and exposes keyboard navigation at phone and desktop widths", async ({ page }) => {
   await page.goto("/");
   const toggle = page.getByRole("switch", { name: "Demo mode" });
-  for (const [role, path] of [["Off", "/"], ["Member", "/app"], ["Regular", "/account/applications"], ["Leader", "/admin"]]) {
+  for (const [role, path] of [["Off", "/"], ["Member", "/app"], ["Regular", "/app"], ["Leader", "/admin"]]) {
     if (role === "Member") await toggle.click();
     else if (role !== "Off") await page.getByRole("group", { name: "Demo role" }).getByRole("button", { name: role }).click();
     await expect(page).toHaveURL(path);
+    if (role !== "Off") await expect(page.getByRole("group", { name: "Demo role" })
+      .getByRole("button", { name: role })).toHaveAttribute("aria-pressed", "true");
     for (const width of [320, 360, 768, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), role).toBeLessThanOrEqual(width);
-      if (width === 1920 && (role === "Member" || role === "Leader")) {
+      if (width === 1920 && role !== "Off") {
         const sidebar = page.locator("aside").filter({ has: page.getByRole("navigation", { name: /workspace/ }) });
         expect(await sidebar.evaluate(el => el.getBoundingClientRect().left)).toBe(0);
         expect(await page.getByRole("banner").evaluate(el => el.getBoundingClientRect().right)).toBe(width);
@@ -159,10 +204,10 @@ test("the compact sidebar and page finder keep keyboard focus, role and cohort s
   await page.getByRole("group", { name: "Demo role" }).getByRole("button", { name: "Leader" }).click();
   await expect(page).toHaveURL("/admin");
   const queue = await page.getByRole("navigation", { name: "Leadership workspace" })
-    .getByRole("link", { name: "Applications" }).getAttribute("href");
+    .getByRole("link", { name: "Applications", exact: true }).getAttribute("href");
   await page.setViewportSize({ width: 360, height: 740 });
   await find.click();
-  await expect(page.getByRole("option", { name: "Applications" })).toHaveAttribute("href", queue!);
+  await expect(page.getByRole("option", { name: "Applications", exact: true })).toHaveAttribute("href", queue!);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
   await field.fill("audit");

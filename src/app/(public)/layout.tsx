@@ -3,7 +3,7 @@ import { ShellStart } from "@/app/shell-start";
 import { ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { springIntake } from "@/shared/programme";
-import { readAccount } from "./account/session";
+import { portalHome, readAccount } from "@/app/account/session";
 import { readCohort } from "./data";
 import { publishedNotice } from "./privacy/notice";
 import { publicLinks } from "./public-links";
@@ -21,12 +21,10 @@ function Brand() {
 
 export default async function PublicLayout({ children }: { children: ReactNode }) {
   const [account, { data: intake }] = await Promise.all([readAccount(), readCohort(springIntake.slug)]);
-  const membership = account.state === "verified" ? account.me.membership : null;
-  const accountLink = membership?.status === "ACTIVE"
-    ? { href: membership.role === "LEADER" ? "/admin" : "/app", label: "Open ClubIQ" }
-    : account.state === "verified"
-      ? { href: "/account/applications", label: "My applications" }
-      : { href: "/sign-in", label: "Sign in" };
+  const home = account.state === "verified" ? portalHome(account.me) : undefined;
+  const accountLink = home
+    ? { href: home, label: home === "/account/applications" ? "My applications" : "Open ClubIQ" }
+    : { href: "/sign-in", label: "Sign in" };
   const studioHref = intake && `/register/${intake.slug}`;
   const joinHref = intake?.registrationOpen && publishedNotice() ? studioHref : undefined;
   const links = publicLinks();

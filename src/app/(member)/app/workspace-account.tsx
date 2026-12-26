@@ -1,21 +1,24 @@
 "use client";
 
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { ArrowLeftRight, ChevronDown, CircleUserRound, Files, LogOut, UserRound } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useSignOut } from "@/app/(public)/auth/sign-out";
 import { Button } from "@/components/ui/button";
 import type { NavigationProps } from "./workspace-navigation";
+import { accountLinks, icons, workspaceNames } from "./workspace-pages";
 import styles from "./workspace.module.css";
 
-export function WorkspaceAccount({ admin, leader, displayName }: Pick<NavigationProps, "admin" | "leader" | "displayName">) {
+export function WorkspaceAccount({ view, leader, displayName }: Pick<NavigationProps, "view" | "leader" | "displayName">) {
   const { pending, error, signOut } = useSignOut();
+  const admin = view === "leadership";
+  const asMember = view === "member" && leader;
   const name = displayName?.trim();
   const initials = name?.split(/\s+/).filter((_, i, parts) => !i || i === parts.length - 1)
     .map(part => [...part][0]).join("").toUpperCase();
   const identity = <span className={styles.identity}>
     <strong>{name || "Account"}</strong>
-    <small>{admin ? "Leadership workspace" : "Member workspace"}</small>
+    <small>{view === "regular" ? "Limited access" : workspaceNames[view]}</small>
   </span>;
   return (
     <div className={styles.account}>
@@ -30,13 +33,13 @@ export function WorkspaceAccount({ admin, leader, displayName }: Pick<Navigation
         <Menu.Portal>
           <Menu.Content align="end" sideOffset={8} collisionPadding={12} className={`ui-menu ${styles.accountMenu}`} aria-label="Account actions">
             <Menu.Label className={styles.accountLabel}>{identity}</Menu.Label>
-            <Menu.Item asChild>
-              <Link href="/account/profile" className="ui-menu__item"><CircleUserRound size={18} aria-hidden="true" />Profile</Link>
-            </Menu.Item>
-            <Menu.Item asChild>
-              <Link href="/account/applications" className="ui-menu__item"><Files size={18} aria-hidden="true" />My applications</Link>
-            </Menu.Item>
-            {(admin || leader) && <Menu.Item asChild>
+            {accountLinks(asMember).map(({ id, label, href }) => {
+              const Icon = icons[id];
+              return <Menu.Item key={id} asChild>
+                <Link href={href} className="ui-menu__item"><Icon size={18} aria-hidden="true" />{label}</Link>
+              </Menu.Item>;
+            })}
+            {(admin || asMember) && <Menu.Item asChild>
               <Link href={admin ? "/app" : "/admin"} className="ui-menu__item">
                 <ArrowLeftRight size={18} aria-hidden="true" />{admin ? "Member workspace" : "Leadership workspace"}
               </Link>

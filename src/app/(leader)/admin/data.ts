@@ -3,7 +3,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { readPages, readResource } from "@/app/(member)/app/data";
-import { requireAccount } from "@/app/(public)/account/session";
+import { requireAccount } from "@/app/account/session";
 import { decodeCursor } from "@/server/http/cursor";
 import { ApiError } from "@/server/http/errors";
 import { getCohort, listCohorts, listSemesters } from "@/server/modules/admissions/cohorts";

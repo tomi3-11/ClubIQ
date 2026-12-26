@@ -4,10 +4,11 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { TextArea, TextField } from "@/components/ui/fields";
 import type { ApiErrorBody } from "@/shared/contracts/api";
+import { applicationsHref } from "./links";
 import { accountMutation } from "./mutation";
 
 type Fields = { fullName: string; programmeOfStudy: string; yearOfStudy?: number | null; motivation?: string };
-type Target = { cohortId: string } | { applicationId: string; version: number };
+type Target = { cohortId: string } | { applicationId: string; version: number; asMember: boolean };
 
 export function ApplicationForm({ target, initial, noticeVersion }: { target: Target; initial: Fields; noticeVersion: string }) {
   const creating = "cohortId" in target;
@@ -44,7 +45,8 @@ export function ApplicationForm({ target, initial, noticeVersion }: { target: Ta
       payload, creating ? "POST" : "PATCH", creating ? latest.current?.key : undefined,
     );
     if (result.data) {
-      window.location.assign(`/account/applications/${result.data.id}`);
+      if (creating) window.location.assign(applicationsHref({ id: result.data.id }));
+      else window.location.reload();
       return;
     }
     setError(result.error);
@@ -82,7 +84,7 @@ export function ApplicationForm({ target, initial, noticeVersion }: { target: Ta
         <div role="alert" className="grid gap-2">
           <p className="ui-field__error">{error.message}</p>
           {error.code === "CONFLICT" && (
-            <a className="w-fit underline" href={creating ? "/account/applications" : `/account/applications/${target.applicationId}`}>
+            <a className="w-fit underline" href={applicationsHref(creating ? {} : { id: target.applicationId, asMember: target.asMember })}>
               {creating ? "Check my applications" : "Reload application"}
             </a>
           )}

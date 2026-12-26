@@ -18,6 +18,12 @@ The route catalogue and backend services define the current contracts. This log 
 
 ## Latest handoff
 
+### Portal settings and restricted member access · ready for review
+
+In [Demo mode](LOCAL-DEMO.md), choose **Regular** to review the Friday Studio prompt and personal account links. Try a private member URL such as `/app/members` and verify that the overview remains restricted. Switch to **Member** and **Leader** to review **Account settings** in each workspace. The account menu still offers Sign out, and personal application history stays separate from leadership review.
+
+All seven Chromium demo tests passed against the Docker preview. The registration and approval browser test and all 49 integration tests passed against an isolated PostgreSQL 17 database. Desktop and mobile checks covered the restricted overview and account settings for all three roles.
+
 ### Workspace navigation and overviews · awaiting visual review
 
 Open [the local preview](http://localhost:3100/) and turn on **Demo mode** to start as a member. Choose **Leader** for administration or **Regular** for the applicant experience. The following screenshots use fictional records on an isolated production build. Dates, assignments and the review queue can differ in the local preview.

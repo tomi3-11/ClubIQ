@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { Pool } from "pg";
 
 test("verifies registration, status updates, membership access, and account actions", async ({ page, context, request, baseURL }) => {
+  test.slow();
   const db = new Pool({
     connectionString: process.env.TEST_DATABASE_URL ?? "postgresql://clubiq:clubiq-local-only@127.0.0.1:5434/clubiq",
     connectionTimeoutMillis: 5_000,
@@ -69,11 +70,33 @@ test("verifies registration, status updates, membership access, and account acti
 
     await signInAs(studentSession);
     await page.goto("/");
-    await expect(page.getByRole("navigation", { name: "Public navigation" }).getByRole("link", { name: "My applications" }))
-      .toHaveAttribute("href", "/account/applications");
-    await page.goto("/app");
-    await expect(page).toHaveURL(/\/account\/applications$/);
+    const portal = page.getByRole("navigation", { name: "Public navigation" }).getByRole("link", { name: "Open ClubIQ" });
+    await expect(portal).toHaveAttribute("href", "/app");
+    await portal.click();
+    await expect(page).toHaveURL(`${origin}/app`);
+    await expect(page.getByRole("heading", { name: "Register for Friday Studio" })).toBeVisible();
+    const workspace = page.getByRole("navigation", { name: "Member workspace" });
+    await expect(workspace.getByRole("link")).toHaveText(["Overview", "Account settings", "My applications"]);
+    await expect(page.getByRole("main").locator(`a[href="${registration}"]`)).toHaveCount(0);
+    for (const path of ["/app/members", "/app/reports", `/app/cohorts/${open}/assignments`]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(`${origin}/app`);
+    }
+    expect((await context.request.get("/api/v1/members")).status()).toBe(403);
+    await workspace.getByRole("link", { name: "Account settings" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Account settings");
+    await expect(page.getByText(email, { exact: true })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Public navigation" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Save display name" })).toBeDisabled();
+    await page.getByLabel("Display name").fill("X");
+    await expect(page.getByText("Use at least 2 characters.")).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByLabel("Display name")).toHaveValue("Student Applicant");
     await page.setViewportSize({ width: 360, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page.getByRole("dialog").getByRole("link", { name: "My applications" }).click();
+    await expect(page.getByRole("heading", { name: "No applications yet" })).toBeVisible();
     await page.goto(registration);
     await expect(page.getByText(email, { exact: true })).toBeVisible();
     await expect(page.getByLabel("I acknowledge the privacy notice")).not.toBeChecked();
@@ -139,11 +162,15 @@ test("verifies registration, status updates, membership access, and account acti
     await expect(page.getByText("Active enrolment")).toBeVisible();
     const accountMenu = page.getByRole("button", { name: "Account", exact: true });
     await accountMenu.press("Enter");
-    await page.getByRole("menu", { name: "Account" }).getByRole("menuitem", { name: "Profile" }).click();
+    await page.getByRole("menu", { name: "Account" }).getByRole("menuitem", { name: "Account settings" }).click();
     await expect(page).toHaveURL(/\/account\/profile$/);
+    await expect(page.getByText("Active member", { exact: true })).toBeVisible();
     await page.getByLabel("Display name").fill("Updated Applicant");
     await page.getByRole("button", { name: "Save display name" }).click();
-    await expect(page.getByRole("status")).toHaveText("Display name saved.");
+    await expect(page.getByRole("main").getByRole("status")).toHaveText("Display name saved.");
+    await expect(accountMenu).toContainText("Updated Applicant");
+    await page.reload();
+    await expect(page.getByLabel("Display name")).toHaveValue("Updated Applicant");
     await page.goto("/app");
     await page.getByRole("button", { name: "Account", exact: true }).press("Enter");
     await page.getByRole("menu", { name: "Account" }).getByRole("menuitem", { name: "Sign out", exact: true }).click();

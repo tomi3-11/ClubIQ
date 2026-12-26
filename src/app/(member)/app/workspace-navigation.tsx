@@ -8,14 +8,14 @@ import {
 import Link, { useLinkStatus } from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { IconButton } from "@/components/ui/button";
-import { workspaceGroups, icons, type Group } from "./workspace-pages";
+import { workspaceGroups, workspaceNames, icons, type Group, type WorkspaceView } from "./workspace-pages";
 import { PageFinder } from "./page-finder";
 import { WorkspaceAccount } from "./workspace-account";
 import styles from "./workspace.module.css";
 
 export type Scope = { id: string; name: string; detail?: string };
 export type NavigationProps = {
-  current: string; displayName: string | null; cohortId?: string; cohorts: Scope[]; admin?: boolean; leader?: boolean;
+  current: string; displayName: string | null; cohortId?: string; cohorts: Scope[]; view: WorkspaceView; leader?: boolean;
 };
 
 // No subscription is needed for a platform that stays constant for the page lifetime.
@@ -23,7 +23,9 @@ const subscribe = () => () => {};
 const clientPlatform = () => /Mac|iPhone|iPad/.test(navigator.userAgent) ? "apple" : "other";
 const serverPlatform = () => null;
 
-function CohortSwitcher({ cohortId, cohorts, admin, current }: NavigationProps) {
+function CohortSwitcher({ cohortId, cohorts, view, current }: NavigationProps) {
+  if (view === "regular" || view === "account" || current === "settings" || current === "myApplications") return null;
+  const admin = view === "leadership";
   // The directory is club-wide and the member report library has its own scope filters.
   if (!admin && (current === "members" || current === "reports")) return null;
   const selected = cohorts.find(cohort => cohort.id === cohortId);
@@ -139,7 +141,7 @@ export function WorkspaceNavigation({ initialCompact, ...props }: NavigationProp
   const platform = useSyncExternalStore(subscribe, clientPlatform, serverPlatform);
   const loading = platform === null;
   const groups = workspaceGroups(props);
-  const workspace = props.admin ? "Leadership workspace" : "Member workspace";
+  const workspace = workspaceNames[props.view];
   const links = { current: props.current, workspace, groups };
   const toggleLabel = compact ? "Expand sidebar" : "Collapse sidebar";
   const ToggleIcon = compact ? PanelLeftOpen : PanelLeftClose;
@@ -196,7 +198,7 @@ export function WorkspaceNavigation({ initialCompact, ...props }: NavigationProp
         <CohortSwitcher {...props} />
         <span className={styles.workspaceName}>{workspace}</span>
         <PageFinder groups={groups} current={props.current} shortcut={platform === "apple" ? "⌘ K" : "Ctrl K"} />
-        <WorkspaceAccount admin={props.admin} leader={props.leader} displayName={props.displayName} />
+        <WorkspaceAccount view={props.view} leader={props.leader} displayName={props.displayName} />
       </header>
     </>
   );

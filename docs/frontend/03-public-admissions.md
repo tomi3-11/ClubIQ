@@ -19,9 +19,9 @@
 | Cohort registration | /register/[slug] | GET /public/cohorts/:slug, GET /me, own application list; POST /cohorts/:cohortId/applications |
 | Sign in / email sent / error | /sign-in, /auth/check-email, /auth/error | Auth.js /api/auth/* |
 | Invite acceptance | /invite/accept | POST /member-invites/accept after verified sign-in |
-| Account/application list | /account, /account/applications | GET /me, /me/applications |
+| Portal entry and applications | /account, /account/applications | GET /me, /me/applications |
 | Application detail | /account/applications/[id] | GET/PATCH /me/applications/:id; POST /me/applications/:id/withdraw |
-| Account profile | /account/profile | GET/PATCH /me, Auth.js sign out |
+| Account settings | /account/profile | GET/PATCH /me, Auth.js sign out |
 | Privacy | /privacy | Approved privacy notice matching backend configured version; no invented policy |
 
 All API paths relative to /api/v1 except Auth.js. Public pages may be split into editorial sections, not extra database-backed services. No private sessions, reports, roster, partners or assignment data in public view.
@@ -80,11 +80,13 @@ Closed/unpublished/cohort completed: show actual state and no submit; anonymous 
 
 Desktop centered auth form on pale canvas with narrow green brand panel only if useful; mobile single panel. Email link field, "Send sign-in link", divider "or", "Continue with Google", "Continue with GitHub". No password, reset password, other providers, demo login or explicit "choose leader" switch. Auth errors: unverified/missing/non-personal provider email, account link requires existing method, expired/reused magic link, provider unavailable, rate limit (Retry-After). Avoid email enumeration; check-email screen generic "If eligible, a link has been sent", resend according to quota. Never log/display raw token. Auth callbacks handled by real Auth.js, safe local return URL. Invite token accepted only after same verified email; keep it transient (no analytics/referrer/storage); show expired/revoked/mismatch, not generic successful join.
 
-Account pages use minimal authenticated layout without member sidebar for U-only. Application list: cohort, date, status, next action. Detail: own submitted fields, status/decision timestamp if returned, student-facing message. Pending edit and withdrawal version checked. Profile: verified personal email read-only, edit display name with version, membership status, sign-out; no role setting or arbitrary email change. Re-authentication screen reuses sign-in pattern for sensitive admin operations, returning only after fresh verification.
+Keep Account settings and My applications in the current portal layout. Regular users get the restricted overview at /app. Show the verified personal email as read-only, allow versioned display name changes, and show membership status and Sign out. Preserve unsaved edits and explain conflicts when another tab changes the name. Reuse the existing sign-in flow for sensitive operations that require fresh verification.
+
+List the user's own applications with cohort, submission date and status. Detail pages show their submitted fields, decision date when available and the student-facing message. Check ownership even for leaders viewing their personal applications. Pending edits and withdrawals require the current version.
 
 ## Acceptance
 
 - Both published tracks visible and interactive on desktop/mobile, content based on backend, not screenshots' sample topics. Public navigation/share links work when logged out.
 - Valid verified personal registration -> pending account -> leader approval -> membership workspace. Closed registration, blocked email, duplicate, rejected/withdrawn and link expiry states verified.
-- Registered student cannot access private dashboard before approval; approval status remains correct when email delivery unavailable.
+- Applicants see the restricted portal and their own application status while waiting for approval. Private learning content requires an active membership and the appropriate enrolment. Status remains available when email delivery fails.
 - Forms/errors keyboard-accessible and consent explicit; public page source/cache contains no private data. No demo-only copy, fake counts or inert controls.

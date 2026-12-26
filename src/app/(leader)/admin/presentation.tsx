@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { WorkspaceShell } from "@/app/(member)/app/workspace";
-import { requireAccount } from "@/app/(public)/account/session";
+import { requireAccount } from "@/app/account/session";
 import { cohortsFor, requireLeaderPage, semestersFor } from "./data";
 import { Button, ButtonLink } from "@/components/ui/button";
 
@@ -15,7 +15,7 @@ export async function AdminPage({ current, cohortId, title, crumbs, action, chil
   const terms = new Map(semesters.map(term => [term.id, term.name]));
   return (
     <WorkspaceShell title={title} crumbs={crumbs} action={action} navigation={{
-      current, admin: true, cohortId, displayName: account.me.user.displayName,
+      current, view: "leadership", cohortId, displayName: account.me.user.displayName,
       cohorts: cohorts.map(({ id, name, semesterId }) => ({ id, name, detail: terms.get(semesterId) })),
     }}>
       {children}

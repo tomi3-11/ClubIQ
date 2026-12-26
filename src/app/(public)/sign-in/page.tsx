@@ -3,7 +3,7 @@ import Link from "next/link";
 import { authConfig } from "@/server/auth/config";
 import { ApiError } from "@/server/http/errors";
 import { emailConfig } from "@/server/integrations/email/send";
-import { readAccount } from "../account/session";
+import { readAccount } from "@/app/account/session";
 import type { SignInMethod } from "../auth/auth-client";
 import { AuthCard } from "../auth/card";
 import { signInError } from "../auth/messages";

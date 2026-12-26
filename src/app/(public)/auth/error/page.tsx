@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/button";
-import { signInHref } from "../../account/session";
+import { signInHref } from "@/app/account/session";
 import { AuthCard } from "../card";
 import { signInError } from "../messages";
 import { authReturnTo } from "../return-to";

@@ -55,7 +55,7 @@ App Factory   Home  Programs  Roadmaps  Sessions  Resources  Community  Partners
 | Partners | /partners with contribution opportunities and editable proposals |
 | Sign in | /sign-in with a safe local return path where applicable |
 | Join cohort | /register/[published-Friday-Studio-slug] only while registration is available |
-| Signed-in action | My applications for applicants or Open ClubIQ for authorized members and leaders |
+| Signed-in action | Open ClubIQ for regular users and active members or leaders. My applications for suspended or removed users. |
 
 - [ ] N01. The brand sits on the left. All seven destinations appear in order and the current page or section is clear. No private report, contract or student record appears in public navigation.
 - [ ] N02. Sign in and Join cohort are separate. Show Join cohort only for a published, open Friday Studio intake with a privacy notice. Test an unrelated open cohort, a closed Studio intake and a missing notice. Wednesday LeetCode and DSA requires no registration. Check sign-in, sign-out and reload.
@@ -93,18 +93,20 @@ Branding, heading, centered narrow form, accessible labels, forest primary butto
 | /auth/check-email | Generic check-email confirmation; resend only as permitted |
 | /auth/error | Clear expired/invalid link, provider, unverified/blocked email or rate-limit recovery |
 | /invite/accept | Verify correct invited personal email; valid/expired/revoked/mismatch states |
-| /account | Role-appropriate route into own account/applications |
+| /account | After sign-in, open the authorized portal. An explicit visit opens the restricted overview for a regular user or My applications for an existing membership. |
+| /app for a regular user | Friday Studio registration or current application status, with personal account navigation only |
 | /account/applications | Own applications only |
 | /account/applications/[id] | Own status/details and allowed pending edit/withdraw |
-| /account/profile | Verified email read-only, display name edit and sign out |
+| /account/profile | Portal settings with read-only verified email, editable display name, membership status and sign out |
 
 - [ ] A01. Exactly three sign-in methods: passwordless personal email magic link, Google, GitHub. No password, password reset, institution SSO, phone login, Facebook, other providers, demo logins or role picker.
 - [ ] A02. Magic link goes through Auth.js/Resend. Verify successful email receipt in controlled staging, generic response to prevent enumeration, expired/reused/invalid link and resend/rate-limit feedback. No false "email delivered" claims.
 - [ ] A03. Google/GitHub provider buttons trigger actual OAuth. Backend rejects missing/unverified email and configured institutional domains. Student can sign in with a different eligible account if rejected. Account linking cannot silently merge identities.
 - [ ] A04. Returning from /register/[slug] or an invite restores the allowed local destination; never accepts arbitrary external return URL.
-- [ ] A05. Verified applicant without membership lands on own applications, not /app or /admin. Active member lands /app; active leader /admin unless an authorized return route was requested. Sign-out returns to public page and clears private UI/cache.
-- [ ] A06. Pending account layout is minimal and clearly explains application state without showing workspace nav. Approved CTA is displayed only when fresh access is confirmed; rejected/withdrawn does not grant new privileges. Internal reviewer notes never visible.
-- [ ] A07. Profile has read-only verified personal email and editable display name; no self-service role change or arbitrary verified-email change. Recent reauth for sensitive actions returns only after genuine verification.
+- [ ] A05. Regular users and active members land on /app and active leaders on /admin unless an authorized return route was requested. Suspended and removed users retain only personal account access. Sign-out clears private UI and returns home.
+- [ ] A06. A regular user sees only Overview, Account settings and My applications in the sidebar, drawer and page finder. Opening member content directly returns to /app. Private APIs and leadership routes deny access.
+- [ ] A06a. Show the Friday Studio application link only when the published intake is open and the privacy notice is available. Check missing, paused and closed states. An existing application opens its own detail page. Pending, withdrawn and rejected applications grant no access. Open cohort requires confirmed membership and enrolment. Internal reviewer notes stay private.
+- [ ] A07. Account settings stay in the portal. Verify save, cancel, unsaved edits, stale version recovery, header name refresh and sign out. Users cannot change their role or verified email. Sensitive actions requiring recent verification still enforce it.
 
 ## 4. Public pages and registration
 
@@ -164,14 +166,14 @@ Member navigation at desktop width
 | Reports | /app/reports |
 | Members | /app/members |
 | My applications | /account/applications |
-| Profile | /account/profile |
+| Account settings | /account/profile |
 | Leadership workspace (active leaders) | /admin |
 | Sign out | Actual Auth.js sign-out action |
 
 - [ ] M01. Sidebar approx 248px on desktop, compact topbar, active item visible with forest/sage treatment. Mobile menu/drawer preserves links, active cohort and account access. No duplicated nav in every card.
-- [ ] M02. Cohort selector lists only eligible cohorts, active preferred, completed labelled read-only. No cohort => still accessible club-wide Reports/Members and link to available cohorts; no broken or fabricated cohort ID. Withdrawn/suspended/removed denied.
+- [ ] M02. The cohort selector lists only eligible cohorts, prefers active enrolments and marks completed ones read-only. Active members without an eligible cohort can still use Reports and Members. Withdrawn enrolments grant no cohort access.
 - [ ] M03. Switching cohorts changes all relevant routes/data and does not leak another cohort's previous cached content. Deep links check true resource identity; sidebar cannot substitute for authorization.
-- [ ] M04. Account menu contains Profile, Sign out and appropriate access to own applications. Leader-workspace switch appears only for authorized leader. No nonfunctional notifications/bells/settings.
+- [ ] M04. The Account menu contains Account settings, My applications and Sign out. Only active leaders see the workspace switch. Personal pages keep the correct navigation on phones and desktops.
 - [ ] M05. The sticky header reaches the right edge. Collapsing the sidebar retains the selected page, shows icon labels on hover and focus, and survives a reload. The drawer shows full labels, closes after selection and restores focus on dismissal or resize.
 - [ ] M06. Find a page shows the same destinations as the current sidebar. Test Ctrl+K and ⌘K, arrow selection, Enter, an empty result and Escape. Editor shortcuts and unsaved changes still work.
 
@@ -228,14 +230,14 @@ Member navigation at desktop width
 | Attendance | /admin/attendance?cohort=[id] |
 | Partners & contracts | /admin/partners |
 | Audit | /admin/audit |
-| Profile | /account/profile |
+| Account settings | /account/profile |
 | My applications | /account/applications |
 | Member workspace | /app |
 | Sign out | Actual Auth.js sign-out action |
 
 - [ ] D01. Distinct leader shell with consistent brand, grouped links, actual cohort/semester selection, breadcrumbs, primary contextual action. Active menu selection correct on nested detail/edit views.
 - [ ] D02. Cohort-required lists show a selection/empty state when none; no unimplemented global endpoints. Filters, pagination, returned counts and search correspond to actual backend capability. Table row actions and links work; no empty detail views.
-- [ ] D03. Account menu supports switch to authorized member experience, Profile and Sign out. Role checks apply to routes, API requests and data; nonleaders cannot see or access leader menus/records even if they know a URL.
+- [ ] D03. Active leaders can switch to the member view. Account settings and My applications retain that view through pagination, application details and profile edits. Check both workspaces and confirm that nonleaders cannot access leadership routes, menus, API calls or records.
 - [ ] D04. Mobile sidebar and tables work without page overflow, use drawer/card layouts where necessary; confirmations/restoration preserve focus and current context.
 - [ ] D04a. Repeat M05 and M06 as a leader. Open Audit on a short screen. Its active link and compact label stay visible. The pending queue, session, attendance, report and progress links use the selected cohort. Check empty and populated queues.
 

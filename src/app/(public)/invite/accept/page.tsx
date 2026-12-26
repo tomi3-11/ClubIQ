@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { readAccount } from "../../account/session";
+import { readAccount } from "@/app/account/session";
 import { AuthCard } from "../../auth/card";
 import { AcceptInviteForm } from "./form";
 

@@ -2,7 +2,7 @@ import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
-import { requireAccount } from "@/app/(public)/account/session";
+import { hasActiveMembership, portalHome, requireAccount } from "@/app/account/session";
 import { pageCursor } from "@/app/(public)/data";
 import { ApiError } from "@/server/http/errors";
 import { ownEnrolments } from "@/server/modules/admissions/enrolments";
@@ -17,7 +17,7 @@ export type TrackOption = { slug: string; name: string };
 
 export async function requireMemberPage(path: string, search: Search = {}) {
   const account = await requireAccount(pageHref(path, search));
-  if (account.me.membership?.status !== "ACTIVE") redirect("/account/applications");
+  if (!hasActiveMembership(account)) redirect(portalHome(account.me));
   return account;
 }
 

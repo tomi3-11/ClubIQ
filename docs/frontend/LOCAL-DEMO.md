@@ -2,7 +2,9 @@
 
 ## Switch roles during UI review
 
-The [development app](http://localhost:3100/) has a **Demo mode** switch above the header on public, account, member and leadership pages. It starts off. Turn it on to open the **Member** workspace and select **Assignments → Count distinct values** to see the coding exercise. Switch to **Regular** for applications or **Leader** for administration.
+The [development app](http://localhost:3100/) has a **Demo mode** switch above the header. Turn it on to open the **Member** workspace. Select **Assignments → Count distinct values** to see the coding exercise. Choose **Leader** for administration.
+
+Choose **Regular** to review the restricted member portal. Its three destinations are **Overview**, **Account settings** and **My applications**. The overview follows the published Friday Studio intake. An application for a different demo cohort stays in My applications. To check the leader's member view, choose **Leader → Account → Member workspace**, then open **Account settings**.
 
 Turn the switch off to return home. Your normal login remains available if it is still valid. Switching roles revokes the previous demo session. Signing out while in demo mode also exits the preview. Demo sessions last up to eight hours, use separate browser cookies for each port and do not satisfy recent verification requirements. The local database retains changes to practice records.
 
@@ -42,7 +44,7 @@ The seed creates Software Studio, a future intake and a completed cohort, with p
 
 | Role | Email | Browser credential | Landing page |
 | --- | --- | --- | --- |
-| Regular | `regular@clubiq.example.test` | `.clubiq-demo/regular.json` | `/account/applications` |
+| Regular | `regular@clubiq.example.test` | `.clubiq-demo/regular.json` | `/app` (restricted) |
 | Member | `member@clubiq.example.test` | `.clubiq-demo/member.json` | `/app` |
 | Leader | `leader@clubiq.example.test` | `.clubiq-demo/leader.json` | `/admin` |
 

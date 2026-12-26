@@ -36,20 +36,22 @@ export async function WorkspaceShell({ navigation, title, crumbs, action, contex
   );
 }
 
-export async function Workspace({ account, cohort, current, title, action, context, children }: {
+export async function Workspace({ account, cohort, current, title, action, context, crumbs, children }: {
   account: MemberAccount;
   cohort?: Enrolment;
   current: string;
   title: string;
   action?: ReactNode;
   context?: ReactNode;
+  crumbs?: { href: string; text: string }[];
   children: ReactNode;
 }) {
   const enrolments = await memberEnrolments(account);
   const selected = cohort ?? enrolments.find((item) => item.status === "ACTIVE") ?? enrolments[0];
   return (
-    <WorkspaceShell title={title} action={action} context={context} navigation={{
-      current, displayName: account.me.user.displayName, cohortId: selected?.cohort.id, leader: account.me.membership?.role === "LEADER",
+    <WorkspaceShell title={title} action={action} context={context} crumbs={crumbs} navigation={{
+      current, view: "member", displayName: account.me.user.displayName, cohortId: selected?.cohort.id,
+      leader: account.me.membership.role === "LEADER",
       cohorts: enrolments.map(({ cohort, status }) => ({
         id: cohort.id, name: cohort.name, detail: status === "COMPLETED" ? "Completed · Read only" : undefined,
       })),

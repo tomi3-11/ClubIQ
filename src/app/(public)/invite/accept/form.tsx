@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { accountMutation } from "../../account/mutation";
+import { accountMutation } from "@/app/account/mutation";
 
 export function AcceptInviteForm({ email }: { email?: string }) {
   const router = useRouter();

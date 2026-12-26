@@ -38,8 +38,21 @@ export async function requireAccount(returnTo: string) {
   return account;
 }
 
-export async function eligibleEnrolment(account: Awaited<ReturnType<typeof requireAccount>>, slug: string) {
-  if (account.me.membership?.status !== "ACTIVE") return undefined;
+export type Account = Awaited<ReturnType<typeof requireAccount>>;
+
+type ActiveMembership = NonNullable<Account["me"]["membership"]> & { status: "ACTIVE" };
+
+export function hasActiveMembership(account: Account): account is Account & { me: { membership: ActiveMembership } } {
+  return account.me.membership?.status === "ACTIVE";
+}
+
+export function portalHome({ membership }: Account["me"]) {
+  if (membership && membership.status !== "ACTIVE") return "/account/applications";
+  return membership?.role === "LEADER" ? "/admin" : "/app";
+}
+
+export async function eligibleEnrolment(account: Account, slug: string) {
+  if (!hasActiveMembership(account)) return undefined;
   const { data } = await ownEnrolments(account.db, account.me.user.id, { eligibleOnly: true, cohortSlug: slug, limit: 1 });
   return data[0];
 }

@@ -7,7 +7,8 @@
 
 | Page | Route | Read endpoints |
 |---|---|---|
-| Overview | /app?cohort=[id] | /me, /me/cohorts, /cohorts/:id/sessions, /cohorts/:id/assignments, /me/progress?cohortId=... |
+| Restricted overview | /app | /me, published Friday Studio cohort, own application for that intake |
+| Member overview | /app?cohort=[id] | /me, /me/cohorts, /cohorts/:id/sessions, /cohorts/:id/assignments, /me/progress?cohortId=... |
 | Learning roadmap | /app/cohorts/[cohortId]/roadmap | /cohorts/:id/roadmaps, /cohorts/:id/sessions, /cohorts/:id/assignments, /me/progress |
 | Sessions | /app/cohorts/[cohortId]/sessions | /cohorts/:id/sessions |
 | Session detail | /app/sessions/[sessionId] | /sessions/:id, scoped cohort assignment list, /reports scoped session |
@@ -17,9 +18,9 @@
 | Report library | /app/reports | /reports (authorized filters) |
 | Report detail | /app/reports/[reportId] | /reports/:id, /files/:id/download authorized only |
 | Directory | /app/members | /members, /members/:userId minimal fields |
-| Profile / applications | /account/profile, /account/applications | F03 |
+| Account settings / applications | /account/profile, /account/applications | F03 |
 
-All pages gated M/C as appropriate. Deep link to unavailable cohort is not repaired by switching to another silently. Cohort ID and active selection resolved from actual eligible enrolments. Completed cohort detail read-only; withdrawn resource inaccessible.
+The restricted overview and personal account pages follow F02 and F03. All learning pages require active membership. Resolve the selected cohort from eligible enrolments and reject inaccessible deep links. Completed enrolments are read-only. Withdrawn enrolments provide no cohort access.
 
 ## Overview
 

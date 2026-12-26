@@ -2,14 +2,16 @@ import { CalendarDays, ChevronRight, Clock3, History, Map as MapIcon, MapPin, No
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { hasActiveMembership, portalHome, requireAccount } from "@/app/account/session";
 import { ButtonLink } from "@/components/ui/button";
 import { listAssignments } from "@/server/modules/assignments/service";
 import { ownProgress } from "@/server/modules/assignments/progress";
 import { listSessions } from "@/server/modules/curriculum/sessions";
 import { listReports } from "@/server/modules/reports/service";
-import { memberEnrolments, optionalId, pinnedRoadmaps, readPages, readResource, requireMemberPage } from "./data";
+import { memberEnrolments, optionalId, pageHref, pinnedRoadmaps, readPages, readResource } from "./data";
 import { AssignmentList, AssignmentReleaseNote, ReportList, SessionLocation, SessionTime, submittedCount, WorkspaceTime } from "./learning";
 import { OverviewLink, Spotlight } from "./overview";
+import { RegistrationOverview } from "./registration-overview";
 import styles from "./overview.module.css";
 import { Workspace } from "./workspace";
 
@@ -17,7 +19,10 @@ export const metadata: Metadata = { title: "Member overview" };
 
 export default async function MemberOverview({ searchParams }: PageProps<"/app">) {
   const { cohort } = await searchParams;
-  const account = await requireMemberPage("/app", { cohort });
+  const account = await requireAccount(pageHref("/app", { cohort }));
+  // A verified account can see the welcome page. Only members may load learning data.
+  if (!account.me.membership) return <RegistrationOverview account={account} />;
+  if (!hasActiveMembership(account)) redirect(portalHome(account.me));
   const enrolments = await memberEnrolments(account);
   const cohortId = optionalId(cohort);
   if (typeof cohort === "string" && !cohortId) {

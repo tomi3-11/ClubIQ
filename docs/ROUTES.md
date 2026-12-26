@@ -46,16 +46,18 @@ API paths in the tables below are relative to **`/api/v1`**, except where the fu
 | `/auth/check-email` | Shows the Auth.js email-link flow state. Resend is called server-side. |
 | `/auth/error` | Shows a safe error from the Auth.js flow. |
 | `/invite/accept` | `POST /member-invites/accept` after verified sign-in. |
-| `/account`, `/account/applications` | `GET /me`, `GET /me/applications` |
+| `/account` | `GET /me` routes sign-in to the authorized portal. |
+| `/account/applications` | Own application history from `GET /me/applications`. |
 | `/account/applications/[id]` | `GET/PATCH /me/applications/:id`, `POST /me/applications/:id/withdraw` |
-| `/account/profile` | `GET/PATCH /me`; Auth.js sign-out under `/api/auth/*`. |
+| `/account/profile` | Account settings use `GET/PATCH /me` and Auth.js sign-out under `/api/auth/*`. |
 | `/privacy` | Approved privacy notice matching the configured version. |
 
 ### Member workspace
 
 | Frontend page | Backend reads and actions |
 | --- | --- |
-| `/app?cohort=[id]` | `GET /me`, `GET /me/cohorts`, `GET /cohorts/:id/sessions`, `GET /cohorts/:id/assignments`, `GET /me/progress?cohortId=…` |
+| `/app` without membership | `GET /me`, the published Friday Studio cohort and the user's own application for that intake. |
+| `/app?cohort=[id]` for active members | `GET /me`, `GET /me/cohorts`, `GET /cohorts/:id/sessions`, `GET /cohorts/:id/assignments`, `GET /me/progress?cohortId=…` |
 | `/app/cohorts/[cohortId]/roadmap` | `GET /cohorts/:id/roadmaps`, `GET /cohorts/:id/sessions`, `GET /cohorts/:id/assignments`, `GET /me/progress` |
 | `/app/cohorts/[cohortId]/sessions` | `GET /cohorts/:id/sessions` |
 | `/app/sessions/[sessionId]` | `GET /sessions/:id`, `GET /cohorts/:id/assignments`, and `GET /reports` with session scope. |
@@ -68,7 +70,9 @@ API paths in the tables below are relative to **`/api/v1`**, except where the fu
 | `/app/reports/[reportId]` | `GET /reports/:id`, `GET /files/:id/download` for accessible attachments. |
 | `/app/members` | `GET /members`, `GET /members/:userId` with member-safe fields. |
 
-The member shell uses the services behind `GET /me` and `GET /me/cohorts` for identity and the cohort switcher. Its profile and application navigation opens the account pages above. Assignment pages load released revisions and the signed-in student’s attempts. Code execution and PDF upload require the corresponding configured providers.
+Account settings and My applications use the portal shell. Only active leaders can choose the member presentation with `workspace=member`. The server checks identity and ownership on each personal account page. Regular users can open those pages and the restricted overview. Suspended or removed users retain only personal account pages.
+
+The member shell uses the services behind `GET /me` and `GET /me/cohorts` for identity and the cohort switcher. Assignment pages load released revisions and the signed-in student’s attempts. Code execution and PDF upload require the corresponding configured providers.
 
 ### Leadership overview, members and admissions
 

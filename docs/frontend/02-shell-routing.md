@@ -11,8 +11,9 @@ Use Next.js App Router route groups for layouts without URL leakage: (public), (
 |---|---|---|
 | Public | /, /programs, /roadmaps, /roadmaps/[slug], /sessions, /resources, /community, /partners, /cohorts, /register/[slug], /privacy | Anonymous browsing. Friday Studio registration requires a verified account. |
 | Auth | /sign-in, /auth/check-email, /auth/error, /invite/accept | Auth.js callbacks on /api/auth/*, invite acceptance U |
-| Account | /account, /account/applications, /account/applications/[id], /account/profile | Verified U, own applications |
-| Student | /app and children | Active M; C for cohort content, active enrolment for writes |
+| Account | /account, /account/applications, /account/applications/[id], /account/profile | Verified U, own settings and applications in the portal |
+| Portal overview | /app | Verified U without membership sees Friday Studio registration or their application status. Active M sees the learning overview. |
+| Student | /app/* | Active M, with C for cohort content and active enrolment for writes |
 | Leader | /admin and children | Active L only |
 
 F03–F10 list child routes. Use stable slugs for public and IDs for actual private resources per backend; validate path+resource ownership server-side. Do not mirror every API endpoint as a page. Route details may use tabs/drawers/sections; deep-link meaningful resources and selected filters via query params. No role-dependent pages under ambiguous public paths.
@@ -39,7 +40,11 @@ The desktop sidebar is 248px wide at default text size. Collapse it to a 76px ra
 
 The header contains the sidebar control, the applicable cohort or workspace name, Find a page and Account. Use the same role and cohort links for the sidebar, drawer and page finder. Ctrl+K or ⌘K opens the finder outside form fields, code editors and other dialogs. Support filtering, arrow keys, Enter and Escape. Preserve unsaved-work warnings and restore focus when dismissed.
 
-Show initials and the signed-in name when available. Account includes Profile, My applications and Sign out. Active leaders can switch between the member and leadership workspaces. Keep authorization on the server.
+Show initials and the signed-in name when available. Include Account settings and My applications in the sidebar, drawer, page finder and Account menu. Keep Sign out in the menu and settings. Only active leaders can switch between workspaces. Preserve their selected workspace on account pages. The `workspace=member` preference grants no permissions.
+
+## Restricted member overview
+
+A verified regular user has Overview, Account settings and My applications. Show the Friday Studio prompt or the signed-in user's existing application for the published intake. Offer Start application only while registration is open and the current privacy notice is available. Keep cohort switching, reports, directory, learning and leadership links out of this view. Resolve membership on the server before loading protected data. Direct member links return regular users to /app.
 
 ## Member shell
 
@@ -63,7 +68,7 @@ No duplicate menu items for edit screens. Explicit breadcrumbs from context (e.g
 
 ## Identity and guards
 
-Get trusted principal server-side (Auth.js + domain guards), minimal /me DTO for shell, no private data fetched prior to guard. U without M goes to /account/applications; member /app, leader /admin by default. If returning from sign-in, allow only local validated return destination after authorization. Suspended/removed -> applicant/account status or access-denied, never protected workspace. If member revoked while page open, API 403/404 removes sensitive cached UI, shows clear message and route to allowed account page; do not retain stale optimistic data.
+Resolve the verified identity and membership server-side with Auth.js and the domain guards. After sign-in, respect a validated and authorized local return route. Otherwise regular users and active members land on /app, and active leaders land on /admin. Suspended or removed memberships retain only their own account pages. Refresh the server state on access denial or history restoration so revocation clears privileged data and stale edits.
 
 Backend supplies authoritative permissions; menu visibility is convenience, not security. On private route unauthorized request redirect unauthenticated to /sign-in with safe return path, authenticated disallowed to appropriate forbidden or not-found page (avoid leaking object existence). Protect page/RSC/server actions/route handlers and API data. No client-only role checks or static admin HTML with secrets. Session state not stored in localStorage.
 

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ApiErrorBody, ApiSuccess } from "@/shared/contracts/api";
+import { privateAccessDeniedEvent } from "@/shared/api-request";
 
 export async function accountMutation<T>(path: string, body: object, method: "POST" | "PATCH", key?: string) {
   try {
@@ -8,6 +9,7 @@ export async function accountMutation<T>(path: string, body: object, method: "PO
     if (key) headers.set("Idempotency-Key", key);
     const response = await fetch(path, { method, headers, body: JSON.stringify(body), redirect: "error" });
     if (!response.ok) {
+      if ([401, 403, 404].includes(response.status)) window.dispatchEvent(new Event(privateAccessDeniedEvent));
       const { error } = await response.json() as ApiErrorBody;
       return { error };
     }

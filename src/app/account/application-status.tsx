@@ -1,10 +1,14 @@
+import { Status, type Tone } from "@/components/ui/feedback";
 import type { browseApplications } from "@/server/modules/admissions/applications";
 
 type Application = Awaited<ReturnType<typeof browseApplications>>["data"][number];
 
-const labels = {
-  PENDING: "Pending review", APPROVED: "Approved", REJECTED: "Rejected", WITHDRAWN: "Withdrawn",
-} satisfies Record<Application["status"], string>;
+const states = {
+  PENDING: { label: "Pending review", tone: "warning" },
+  APPROVED: { label: "Approved", tone: "success" },
+  REJECTED: { label: "Rejected", tone: "danger" },
+  WITHDRAWN: { label: "Withdrawn", tone: "neutral" },
+} satisfies Record<Application["status"], { label: string; tone: Tone }>;
 
 const date = new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeZone: "Africa/Nairobi" });
 
@@ -13,9 +17,6 @@ export function AccountDate({ value }: { value: string }) {
 }
 
 export function ApplicationStatus({ status }: { status: Application["status"] }) {
-  return (
-    <span className="inline-flex w-fit rounded-full bg-sage px-3 py-1 text-sm font-semibold text-primary">
-      {labels[status]}
-    </span>
-  );
+  const { tone, label } = states[status];
+  return <Status tone={tone}>{label}</Status>;
 }

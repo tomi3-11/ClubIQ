@@ -1,7 +1,7 @@
 import { FlaskConical } from "lucide-react";
 import { cookies, headers } from "next/headers";
 import { localDemo } from "@/server/auth/local-demo";
-import { readAccount } from "../(public)/account/session";
+import { readAccount } from "@/app/account/session";
 import { demoEmail, demoRoles } from "./settings";
 import styles from "./toolbar.module.css";
 
